@@ -18,7 +18,7 @@ Cushion은 폭언은 가리고 고객의 요청만 상담원에게 전하는 AI 
 | [docs/policy.md](docs/policy.md) | 경고·종료·정지 기준, 권한을 다룰 때 |
 | [docs/api/](docs/api/README.md) | API를 만들거나 고칠 때 |
 | [docs/ai-design.md](docs/ai-design.md) | AI 기능을 다룰 때. 아직 코드에 없는 설계다. 9장의 질문은 정해지지 않았다 |
-| [docs/faq.md](docs/faq.md) | FAQ 20개를 고치거나 DB에 넣을 때. 아직 DB에는 없다 |
+| [docs/faq.md](docs/faq.md) | FAQ 20개를 고칠 때. `schema.sql`의 `faq`와 같아야 한다 |
 | [wiki/](docs/ai-design.md#2-ai가-읽는-문서) | AI가 읽는 판정 기준, 답변 규칙, 가상 통신사 정책 문서를 고칠 때 |
 | [frontend/AGENTS.md](frontend/AGENTS.md) | `frontend/` 코드를 쓰기 전에 반드시 |
 

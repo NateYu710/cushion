@@ -91,7 +91,7 @@ class CustomerHistoryServiceTest {
                         new CustomerConsultationRow(6L, started, started.plusMinutes(8), 3L, "TERMINATED",
                                 "불법 주정차 신고", "기타", "AI 응대 → … → 반복 폭언으로 자동 종료", "TERMINATED", 1L),
                         new CustomerConsultationRow(13L, started, started.plusMinutes(1), null, "CLOSED",
-                                "분실물 문의", "대중교통", "AI 응대 → 고객 종료", "RESOLVED", 0L)
+                                "분실 신고 문의", "분실·명의", "AI 응대 → 고객 종료", "RESOLVED", 0L)
                 ), PageRequest.of(0, 2), 3));
 
         PageResponse<CustomerConsultationResponseDTO> result = service.getMyConsultations(CUSTOMER_ID, null, 0, 2);

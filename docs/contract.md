@@ -244,7 +244,7 @@ D-11 확정용 표다. 왼쪽은 화면 설계서, 오른쪽은 지금 `frontend
 
 | 항목 | 지금 | 바뀔 값 |
 | --- | --- | --- |
-| AbuseStatus | `NORMAL`, `ABUSIVE` | `PENDING`(판정 중) 추가 |
+| AbuseStatus | `NORMAL`, `ABUSIVE` | `PENDING`(판정 중) 추가. DB와 enum에는 있고 저장하는 코드는 없다 |
 | HandoffReason | `CUSTOMER_REQUEST`, `NO_FAQ_MATCH`, `REPEATED_QUESTION` | `NO_FAQ_MATCH` → `NO_EVIDENCE`, `AI_FAILED` 추가 |
 | AnswerSource | `AI`, `FAQ_FALLBACK`, `NO_ANSWER` | 응답에서 뺀다. 프론트는 지금도 쓰지 않는다 |
 | CUS-02 응답 | `answerSource`, `faqId` 등 | `sourceDoc`(참고한 정책 문서), `abuseNotice`(폭언 안내) 추가 |
@@ -254,7 +254,7 @@ D-11 확정용 표다. 왼쪽은 화면 설계서, 오른쪽은 지금 `frontend
 | AiGateway | `reply()` | `moderate()`, `reply()`, `handoff()` |
 | 상담원에게 가는 폭언 메시지 | 욕 단어만 `***` | 메시지 전체를 가리고 `request_summary`를 함께 보냄 |
 | WebSocket | 판정한 뒤 `MESSAGE` 한 번 | 판정 전과 판정 후 두 번 알림. 형식은 정하지 않음 ([ai-design.md 9장](ai-design.md#9-구현하기-전에-정할-것)) |
-| 폭언 종류 | 없음 | 새 테이블 `abuse_log_type`에 종류마다 한 줄. 메시지 하나에 여러 개일 수 있고, 폭언 횟수는 종류 수와 관계없이 1회. 저장할 값은 정하지 않음 |
-| 상담 단계, 판정 이유 | 없음 | `abuse_log.chat_stage`, `abuse_log.reason`. `chat_stage`에 저장할 값은 정하지 않음 |
+| 폭언 종류 | 없음 | 새 테이블 `abuse_log_type`에 종류마다 한 줄. 메시지 하나에 여러 개일 수 있고, 폭언 횟수는 종류 수와 관계없이 1회. 테이블은 만들었고 저장하는 코드는 없다. 값은 [ai-design.md 7장](ai-design.md#7-db-변경) |
+| 상담 단계, 판정 이유 | 없음 | `abuse_log.chat_stage`, `abuse_log.reason`. 칸은 만들었다. `chat_stage`는 `AGENT_CHAT`을 저장하고 `reason`은 비워 둔다 |
 
 SenderType은 바뀌지 않는다. AI가 보낸 메시지는 계속 `AI`다. 노션 예시에는 `BOT`으로 적힌 곳이 있지만 DB 제약에 맞는 값은 `AI`다.

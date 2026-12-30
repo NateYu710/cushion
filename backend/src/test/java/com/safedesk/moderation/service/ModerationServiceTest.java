@@ -10,6 +10,7 @@ import com.safedesk.common.event.ConsultationClosedEvent;
 import com.safedesk.sanction.dto.SanctionResult;
 import com.safedesk.moderation.dto.WarningResult;
 import com.safedesk.moderation.entity.AbuseLog;
+import com.safedesk.moderation.entity.ChatStage;
 import com.safedesk.moderation.entity.AbuseStatus;
 import com.safedesk.moderation.entity.Warning;
 import com.safedesk.moderation.entity.WarningType;
@@ -109,6 +110,7 @@ class ModerationServiceTest {
         assertThat(saved.getMessageId()).isEqualTo(100L);
         assertThat(saved.getConsultationId()).isEqualTo(1L);
         assertThat(saved.getOriginalContent()).isEqualTo("원문");
+        assertThat(saved.getChatStage()).isEqualTo(ChatStage.AGENT_CHAT);
     }
 
     // ===== 자동 경고 (MOD-02) =====

@@ -10,10 +10,10 @@ import Typewriter from "./Typewriter";
 const MAX_LENGTH = 500;
 
 // 시연에서 바로 눌러 볼 수 있는 질문 (FAQ 키워드에 매칭되는 문장)
-const QUICK_QUESTIONS = ["수도요금 어떻게 내요?", "지방세 납부 방법 알려주세요", "따릉이 어떻게 이용해요?"];
+const QUICK_QUESTIONS = ["요금제는 어떻게 바꿔요?", "요금은 언제 빠져나가요?", "로밍은 어떻게 신청해요?"];
 
 const GREETING =
-  "안녕하세요, 120 다산콜센터 AI 상담입니다. 궁금한 내용을 입력하시거나 아래 자주 묻는 질문을 선택해 주세요.";
+  "안녕하세요, 쿠션모바일 AI 상담입니다. 궁금한 내용을 입력하시거나 아래 자주 묻는 질문을 선택해 주세요.";
 
 function AiAvatar() {
   return <div className="avatar">AI</div>;

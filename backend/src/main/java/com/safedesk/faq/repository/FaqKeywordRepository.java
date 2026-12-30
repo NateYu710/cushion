@@ -10,7 +10,7 @@ import java.util.List;
 public interface FaqKeywordRepository extends JpaRepository<FaqKeyword, Long> {
 
     /**
-     * 매칭에 필요한 값만 한 번의 조인 쿼리로 가져온다. (FAQ 30건·키워드 약 200개 규모)
+     * 매칭에 필요한 값만 한 번의 조인 쿼리로 가져온다. (FAQ 20건·키워드 약 130개 규모)
      */
     @Query("""
             select new com.safedesk.faq.dto.FaqKeywordRow(f.faqId, f.category, f.question, f.answer, k.keyword)

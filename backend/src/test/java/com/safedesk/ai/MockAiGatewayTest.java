@@ -16,11 +16,11 @@ public class MockAiGatewayTest {
         MockAiGateway gateway = new MockAiGateway(2000, AiMockMode.NORMAL);
 
         // 2. 실행
-        AiResult result = gateway.reply(new AiReplyRequest(1L, "수도요금"));
+        AiResult result = gateway.reply(new AiReplyRequest(1L, "로밍 요금"));
 
         // 3. 확인
         assertThat(result.success()).isTrue();
-        assertThat(result.content()).contains("수도요금");
+        assertThat(result.content()).contains("로밍 요금");
         assertThat(result.latencyMs()).isBetween(500L, 1500L);
     }
 
@@ -29,10 +29,10 @@ public class MockAiGatewayTest {
     void normalModeReturnsFaqAnswerWhenGiven() {
         MockAiGateway gateway = new MockAiGateway(2000, AiMockMode.NORMAL);
 
-        AiResult result = gateway.reply(new AiReplyRequest(1L, "수도요금 어떻게 내요?", "청구서, 자동납부로 낼 수 있습니다."));
+        AiResult result = gateway.reply(new AiReplyRequest(1L, "요금은 언제 빠져나가요?", "다음 달 25일에 빠져나가요."));
 
         assertThat(result.success()).isTrue();
-        assertThat(result.content()).isEqualTo("청구서, 자동납부로 낼 수 있습니다.");
+        assertThat(result.content()).isEqualTo("다음 달 25일에 빠져나가요.");
     }
 
     @Test
@@ -40,7 +40,7 @@ public class MockAiGatewayTest {
     void errorModeReturnsError() {
         MockAiGateway gateway = new MockAiGateway(100, AiMockMode.ERROR);
 
-        AiResult result = gateway.reply(new AiReplyRequest(1L, "수도요금"));
+        AiResult result = gateway.reply(new AiReplyRequest(1L, "로밍 요금"));
 
         assertThat(result.success()).isFalse();
         assertThat(result.failureType()).isEqualTo(AiFailureType.ERROR);
@@ -52,7 +52,7 @@ public class MockAiGatewayTest {
         // 테스트를 빨리 끝내려고 제한 시간을 0.1초로 (실제 설정은 10초)
         MockAiGateway gateway = new MockAiGateway(100, AiMockMode.DELAY);
 
-        AiResult result = gateway.reply(new AiReplyRequest(1L, "수도요금"));
+        AiResult result = gateway.reply(new AiReplyRequest(1L, "로밍 요금"));
 
         assertThat(result.success()).isFalse();
         assertThat(result.failureType()).isEqualTo(AiFailureType.TIMEOUT);

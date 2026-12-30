@@ -59,7 +59,7 @@
       "consultationStatus": "QUEUED",
       "queuedAt": "2026-11-11T13:00:00",
       "waitingTime": 300,
-      "inquiryCategory": "상하수도",
+      "inquiryCategory": "청구·환불",
       "inquirySummary": null
     }
   ]
@@ -258,7 +258,7 @@
     "agentId": 5,
     "agentName": "이상담",
     "consultationStatus": "IN_PROGRESS",
-    "inquiryCategory": "상하수도",
+    "inquiryCategory": "청구·환불",
     "inquirySummary": null,
     "createdAt": "2026-11-11T12:55:00",
     "queuedAt": "2026-11-11T13:00:00",
@@ -380,7 +380,7 @@
       "consultationId": 101,
       "senderId": 12,
       "senderType": "CUSTOMER",
-      "content": "수도요금 자동납부는 어떻게 신청해요?",
+      "content": "요금은 언제 빠져나가요?",
       "abuseStatus": "NORMAL",
       "createdAt": "2026-11-11T13:10:00"
     },
@@ -502,7 +502,7 @@ WebSocket 연결 및 STOMP 메시지 전송 기준이다.
 구현(`ChatMessageRequestDTO`) 기준이다. 보내는 값은 `content` 하나다.
 
 ```json
-{ "content": "수도요금 자동납부는 어떻게 신청해요?" }
+{ "content": "요금은 언제 빠져나가요?" }
 ```
 
 | 필드 | 타입 | 필수 | 검증 규칙 및 설명 |
@@ -525,7 +525,7 @@ WebSocket 메시지 전송은 REST API처럼 HTTP 응답 본문을 반환하지 
   "messageId": 1001,
   "consultationId": 101,
   "senderType": "CUSTOMER",
-  "content": "수도요금 자동납부는 어떻게 신청해요?",
+  "content": "요금은 언제 빠져나가요?",
   "abuseStatus": "NORMAL",
   "createdAt": "2026-11-11T13:15:00"
 }
@@ -763,7 +763,7 @@ WebSocket/STOMP 메시지 처리에는 REST API의 HTTP 상태 코드를 그대�
       "consultationId": 101,
       "senderId": 12,
       "senderType": "CUSTOMER",
-      "content": "수도요금이 평소보다 많이 나왔어요.",
+      "content": "요금이 평소보다 많이 나왔어요.",
       "abuseStatus": null,
       "createdAt": "2026-11-11T12:55:00"
     },

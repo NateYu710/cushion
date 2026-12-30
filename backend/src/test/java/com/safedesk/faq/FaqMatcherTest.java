@@ -29,17 +29,16 @@ class FaqMatcherTest {
     void setUp() {
         repository = mock(FaqKeywordRepository.class);
         when(repository.findAllRows()).thenReturn(List.of(
-                // 1 상하수도: 수도요금 납부 방법
-                row(1L, "상하수도", "수도세"), row(1L, "상하수도", "납부방법"), row(1L, "상하수도", "요금납부"),
-                row(1L, "상하수도", "편의점"), row(1L, "상하수도", "편의점납부"),
-                // 2 상하수도: 수도요금 조회
-                row(2L, "상하수도", "요금조회"), row(2L, "상하수도", "조회"), row(2L, "상하수도", "아리수"),
-                // 9 상하수도: 누수 감액
-                row(9L, "상하수도", "누수"), row(9L, "상하수도", "많이나왔"),
-                // 10 일반행정: 지방세 납부
-                row(10L, "일반행정", "위택스"), row(10L, "일반행정", "자동차세"),
-                // 22 대중교통: 분실물
-                row(22L, "대중교통", "분실물"), row(22L, "대중교통", "잃어버")
+                // 1 요금제: 요금제 종류
+                row(1L, "요금제", "요금제종류"), row(1L, "요금제", "싼요금제"), row(1L, "요금제", "플러스"),
+                // 4 요금제: 데이터를 다 썼을 때
+                row(4L, "요금제", "데이터다쓰"), row(4L, "요금제", "다쓰면"),
+                // 5 청구·환불: 납부일
+                row(5L, "청구·환불", "납부일"), row(5L, "청구·환불", "언제빠져나"),
+                // 7 청구·환불: 연체료
+                row(7L, "청구·환불", "연체"), row(7L, "청구·환불", "연체료"),
+                // 17 분실·명의: 분실 신고
+                row(17L, "분실·명의", "분실"), row(17L, "분실·명의", "잃어버")
         ));
         faqMatcher = new FaqMatcher(repository);
     }
@@ -47,11 +46,11 @@ class FaqMatcherTest {
     @Test
     @DisplayName("띄어쓰기가 있어도 공백을 지우고 키워드를 찾는다")
     void ignoresWhitespace() {
-        Optional<FaqMatch> result = faqMatcher.match("수도요금 납부 방법 알려주세요");
+        Optional<FaqMatch> result = faqMatcher.match("요금제 종류 알려주세요");
 
         assertThat(result).isPresent();
         assertThat(result.get().faqId()).isEqualTo(1L);
-        assertThat(result.get().category()).isEqualTo("상하수도");
+        assertThat(result.get().category()).isEqualTo("요금제");
         assertThat(result.get().question()).isEqualTo("question-1");
         assertThat(result.get().answer()).isEqualTo("answer-1");
     }
@@ -59,19 +58,19 @@ class FaqMatcherTest {
     @Test
     @DisplayName("포함된 키워드 글자 수 합이 가장 큰 FAQ 를 고른다")
     void picksHighestScore() {
-        // FAQ 1: 편의점(3) + 편의점납부(5) = 8 / FAQ 2: 조회(2) = 2
-        Optional<FaqMatch> result = faqMatcher.match("편의점납부 조회 되나요");
+        // FAQ 4: 데이터다쓰(5) + 다쓰면(3) = 8 / FAQ 1: 플러스(3) = 3
+        Optional<FaqMatch> result = faqMatcher.match("플러스인데 데이터 다 쓰면 어떻게 돼요");
 
-        assertThat(result).get().extracting(FaqMatch::faqId, FaqMatch::score).containsExactly(1L, 8);
+        assertThat(result).get().extracting(FaqMatch::faqId, FaqMatch::score).containsExactly(4L, 8);
     }
 
     @Test
     @DisplayName("점수가 같으면 faq_id 가 작은 FAQ 를 고른다")
     void tieBreaksBySmallerFaqId() {
-        // FAQ 2: 아리수(3) / FAQ 10: 위택스(3)
-        Optional<FaqMatch> result = faqMatcher.match("위택스랑 아리수 차이가 뭐예요");
+        // FAQ 1: 플러스(3) / FAQ 5: 납부일(3)
+        Optional<FaqMatch> result = faqMatcher.match("납부일이랑 플러스 알려주세요");
 
-        assertThat(result).get().extracting(FaqMatch::faqId).isEqualTo(2L);
+        assertThat(result).get().extracting(FaqMatch::faqId).isEqualTo(1L);
     }
 
     @Test
@@ -93,8 +92,8 @@ class FaqMatcherTest {
     @Test
     @DisplayName("findCategory 는 매칭된 FAQ 의 문의 유형을 돌려준다")
     void findCategory() {
-        assertThat(faqMatcher.findCategory("지하철에서 지갑을 잃어버렸어요")).isEqualTo("대중교통");
-        assertThat(faqMatcher.findCategory("누수 때문에 요금이 많이 나왔어요")).isEqualTo("상하수도");
+        assertThat(faqMatcher.findCategory("지하철에서 휴대폰을 잃어버렸어요")).isEqualTo("분실·명의");
+        assertThat(faqMatcher.findCategory("연체료가 얼마예요")).isEqualTo("청구·환불");
     }
 
     private static FaqKeywordRow row(Long faqId, String category, String keyword) {

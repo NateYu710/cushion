@@ -58,7 +58,7 @@ class ConsultationDetailServiceTest {
 
         // 메시지 4개: 고객 정상, 상담원, 고객 폭언(마스킹본 "*** 왜 이렇게 늦어요"), 시스템 경고
         when(detailRepository.findByConsultationIdOrderByCreatedAtAscMessageIdAsc(CONSULTATION_ID)).thenReturn(List.of(
-                message(101L, "CUSTOMER", "수도요금 납부 방법 알려주세요", "NORMAL"),
+                message(101L, "CUSTOMER", "요금은 언제 빠져나가요?", "NORMAL"),
                 message(102L, "AGENT", "확인해 드릴게요", null),
                 message(103L, "CUSTOMER", "*** 왜 이렇게 늦어요", "ABUSIVE"),
                 message(104L, "SYSTEM", "[시스템 경고] 부적절한 표현이 감지되었습니다.", null)
@@ -146,7 +146,7 @@ class ConsultationDetailServiceTest {
         ConsultationDetailResponseDTO result = service.getDetail(CONSULTATION_ID, CUSTOMER_ID, "CUSTOMER");
 
         assertThat(messageById(result, 103L).content()).isEqualTo("바보야 왜 이렇게 늦어요");
-        assertThat(messageById(result, 101L).content()).isEqualTo("수도요금 납부 방법 알려주세요");
+        assertThat(messageById(result, 101L).content()).isEqualTo("요금은 언제 빠져나가요?");
     }
 
     @Test

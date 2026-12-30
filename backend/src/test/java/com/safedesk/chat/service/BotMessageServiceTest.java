@@ -41,7 +41,7 @@ class BotMessageServiceTest {
 
     private static final long CHAT_ID = 1L;
     private static final long CUSTOMER_ID = 100L;
-    private static final FaqMatch WATER_FAQ = new FaqMatch(3L, "상하수도", "수도요금 납부 방법", "청구서, 자동납부로 낼 수 있습니다.", 4);
+    private static final FaqMatch BILLING_FAQ = new FaqMatch(5L, "청구·환불", "요금은 언제 빠져나가요?", "다음 달 25일에 빠져나가요.", 4);
 
     private ConsultationRepository consultationRepository;
     private CustomerConsultationRepository customerConsultationRepository;
@@ -87,40 +87,40 @@ class BotMessageServiceTest {
     @DisplayName("AI 가 답하면 AI 답변을 저장하고, 매칭된 FAQ 를 상담에 기록한다")
     void sendWhenAiSucceeds() {
         givenAiSuccess();
-        when(faqMatcher.match("수도요금 어떻게 내요?")).thenReturn(Optional.of(WATER_FAQ));
+        when(faqMatcher.match("요금은 언제 빠져나가요?")).thenReturn(Optional.of(BILLING_FAQ));
 
-        BotMessageResponseDTO response = service.send(CHAT_ID, CUSTOMER_ID, "수도요금 어떻게 내요?");
+        BotMessageResponseDTO response = service.send(CHAT_ID, CUSTOMER_ID, "요금은 언제 빠져나가요?");
 
         assertThat(response.answerSource()).isEqualTo(AnswerSource.AI);
         assertThat(response.botMessage().content()).isEqualTo("[목업] 답변");
         assertThat(response.botMessage().senderType()).isEqualTo("AI");
-        assertThat(response.customerMessage().content()).isEqualTo("수도요금 어떻게 내요?");
-        assertThat(response.faqId()).isEqualTo(3L);
+        assertThat(response.customerMessage().content()).isEqualTo("요금은 언제 빠져나가요?");
+        assertThat(response.faqId()).isEqualTo(5L);
         assertThat(response.handoffSuggested()).isFalse();
-        verify(customerConsultationRepository).recordFirstFaqMatch(CHAT_ID, 3L, "상하수도");
+        verify(customerConsultationRepository).recordFirstFaqMatch(CHAT_ID, 5L, "청구·환불");
     }
 
     @Test
     @DisplayName("AI 에 매칭된 FAQ 답변을 함께 넘긴다 (목업이 NORMAL 모드에서 이 답변을 쓴다)")
     void sendPassesFaqAnswerToAi() {
         givenAiSuccess();
-        when(faqMatcher.match("수도요금 어떻게 내요?")).thenReturn(Optional.of(WATER_FAQ));
+        when(faqMatcher.match("요금은 언제 빠져나가요?")).thenReturn(Optional.of(BILLING_FAQ));
 
-        service.send(CHAT_ID, CUSTOMER_ID, "수도요금 어떻게 내요?");
+        service.send(CHAT_ID, CUSTOMER_ID, "요금은 언제 빠져나가요?");
 
-        verify(aiGateway).reply(new AiReplyRequest(CHAT_ID, "수도요금 어떻게 내요?", WATER_FAQ.answer()));
+        verify(aiGateway).reply(new AiReplyRequest(CHAT_ID, "요금은 언제 빠져나가요?", BILLING_FAQ.answer()));
     }
 
     @Test
     @DisplayName("AI 가 실패해도 FAQ 가 맞으면 FAQ 답변으로 대신한다 (오류 아님)")
     void sendWhenAiFailsWithFaq() {
         givenAiFailure();
-        when(faqMatcher.match("수도요금 어떻게 내요?")).thenReturn(Optional.of(WATER_FAQ));
+        when(faqMatcher.match("요금은 언제 빠져나가요?")).thenReturn(Optional.of(BILLING_FAQ));
 
-        BotMessageResponseDTO response = service.send(CHAT_ID, CUSTOMER_ID, "수도요금 어떻게 내요?");
+        BotMessageResponseDTO response = service.send(CHAT_ID, CUSTOMER_ID, "요금은 언제 빠져나가요?");
 
         assertThat(response.answerSource()).isEqualTo(AnswerSource.FAQ_FALLBACK);
-        assertThat(response.botMessage().content()).isEqualTo(WATER_FAQ.answer());
+        assertThat(response.botMessage().content()).isEqualTo(BILLING_FAQ.answer());
         assertThat(response.handoffSuggested()).isFalse();
     }
 
@@ -152,12 +152,12 @@ class BotMessageServiceTest {
     @DisplayName("직전 질문과 같은 FAQ 가 다시 매칭되면 AI 를 부르지 않고 연결을 제안한다")
     void sendWhenSameFaqRepeated() {
         Message previous = new Message();
-        previous.setContent("수도요금 납부 방법 알려줘");
+        previous.setContent("납부일 알려줘");
         when(botMessageRepository.findFirstByConsultationIdAndSenderTypeAndMessageIdLessThanOrderByMessageIdDesc(
             eq(CHAT_ID), eq("CUSTOMER"), anyLong())).thenReturn(Optional.of(previous));
-        when(faqMatcher.match(anyString())).thenReturn(Optional.of(WATER_FAQ));
+        when(faqMatcher.match(anyString())).thenReturn(Optional.of(BILLING_FAQ));
 
-        BotMessageResponseDTO response = service.send(CHAT_ID, CUSTOMER_ID, "수도요금 어떻게 내요?");
+        BotMessageResponseDTO response = service.send(CHAT_ID, CUSTOMER_ID, "요금은 언제 빠져나가요?");
 
         assertThat(response.handoffReason()).isEqualTo(HandoffReason.REPEATED_QUESTION);
         verify(aiGateway, never()).reply(any());
@@ -168,7 +168,7 @@ class BotMessageServiceTest {
     void sendWhenStaffMentionedInInquiry() {
         givenAiSuccess();
 
-        BotMessageResponseDTO response = service.send(CHAT_ID, CUSTOMER_ID, "역 직원이 불친절했어요");
+        BotMessageResponseDTO response = service.send(CHAT_ID, CUSTOMER_ID, "매장 직원이 불친절했어요");
 
         assertThat(response.handoffSuggested()).isFalse();
         verify(aiGateway).reply(any());
@@ -177,7 +177,7 @@ class BotMessageServiceTest {
     @Test
     @DisplayName("AI 응답을 기다리는 동안 상담원 연결을 누르면 봇 메시지를 저장하지 않고 CHAT_NOT_IN_BOT")
     void sendWhenHandedOffDuringAiCall() {
-        when(faqMatcher.match(anyString())).thenReturn(Optional.of(WATER_FAQ));
+        when(faqMatcher.match(anyString())).thenReturn(Optional.of(BILLING_FAQ));
         // AI 호출 중에 고객이 상담원 연결(CUS-03)을 누른 상황
         when(aiGateway.reply(any())).thenAnswer(invocation -> {
             consultation.handoff();

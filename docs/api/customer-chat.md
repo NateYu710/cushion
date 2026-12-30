@@ -90,7 +90,7 @@ Request Body 없음. customerId는 JWT에서 꺼낸다.
 ### 요청
 
 ```json
-{ "content": "수도요금 납부 방법이 어떻게 됩니까?" }
+{ "content": "요금은 언제 빠져나가요?" }
 ```
 
 | 필드 | 타입 | 필수 | 규칙 |
@@ -108,7 +108,7 @@ Request Body 없음. customerId는 JWT에서 꺼낸다.
     "customerMessage": {
       "messageId": 201,
       "senderType": "CUSTOMER",
-      "content": "수도요금 납부 방법이 어떻게 됩니까?",
+      "content": "요금은 언제 빠져나가요?",
       "createdAt": "2026-11-11T10:00:05"
     },
     "botMessage": {

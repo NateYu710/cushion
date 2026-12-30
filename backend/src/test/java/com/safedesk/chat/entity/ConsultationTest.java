@@ -119,21 +119,21 @@ public class ConsultationTest {
     void recordFirstFaqMatch() throws Exception {
         Consultation consultation = createConsultation(ConsultationStatus.AI_CHAT);
 
-        consultation.recordFirstFaqMatch(1L, "상하수도");
+        consultation.recordFirstFaqMatch(1L, "요금제");
 
         assertThat(consultation.getFaqId()).isEqualTo(1L);
-        assertThat(consultation.getInquiryCategory()).isEqualTo("상하수도");
+        assertThat(consultation.getInquiryCategory()).isEqualTo("요금제");
     }
 
     @Test
     @DisplayName("두 번째 FAQ 매칭부터는 기존 정보를 덮어쓰지 않는다")
     void doNotOverwriteFirstFaqMatch() throws Exception {
         Consultation consultation = createConsultation(ConsultationStatus.AI_CHAT);
-        consultation.recordFirstFaqMatch(1L, "상하수도");
+        consultation.recordFirstFaqMatch(1L, "요금제");
 
-        consultation.recordFirstFaqMatch(22L, "대중교통");
+        consultation.recordFirstFaqMatch(17L, "분실·명의");
 
         assertThat(consultation.getFaqId()).isEqualTo(1L);
-        assertThat(consultation.getInquiryCategory()).isEqualTo("상하수도");
+        assertThat(consultation.getInquiryCategory()).isEqualTo("요금제");
     }
 }

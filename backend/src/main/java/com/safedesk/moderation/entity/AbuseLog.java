@@ -12,6 +12,8 @@ import java.time.LocalDateTime;
  *   message_id       bigint NOT NULL UNIQUE   (FK → message)
  *   consultation_id  bigint NOT NULL          (FK → consultation)
  *   original_content text   NOT NULL          폭언 원문
+ *   reason           varchar(255) NULL        판정 이유. 관리자만 본다. AI 폭언 판정을 붙이기 전에는 비어 있다
+ *   chat_stage       varchar(20) NOT NULL     AI_CHAT / AGENT_CHAT
  *   created_at       datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
  *
  * ddl-auto: validate 이므로 컬럼 이름·타입이 schema.sql 과 맞아야 앱이 뜬다.
@@ -36,15 +38,23 @@ public class AbuseLog {
     @Column(name = "original_content", nullable = false, columnDefinition = "TEXT")
     private String originalContent;
 
+    @Column(name = "reason", length = 255)
+    private String reason;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "chat_stage", nullable = false, length = 20)
+    private ChatStage chatStage;
+
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
     protected AbuseLog() {}
 
-    public AbuseLog(Long messageId, Long consultationId, String originalContent) {
+    public AbuseLog(Long messageId, Long consultationId, String originalContent, ChatStage chatStage) {
         this.messageId = messageId;
         this.consultationId = consultationId;
         this.originalContent = originalContent;
+        this.chatStage = chatStage;
     }
 
     public Long getAbuseLogId() {
@@ -61,6 +71,14 @@ public class AbuseLog {
 
     public String getOriginalContent() {
         return originalContent;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public ChatStage getChatStage() {
+        return chatStage;
     }
 
     public LocalDateTime getCreatedAt() {

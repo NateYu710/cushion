@@ -58,9 +58,9 @@
         "closedAt": "2026-11-12T14:31:00",
         "handledBy": "AGENT",
         "status": "TERMINATED",
-        "inquirySummary": "수도요금 납부 방법이 어떻게 됩니까?",
+        "inquirySummary": "요금은 언제 빠져나가요?",
         "summary": {
-          "inquiryCategory": "상하수도",
+          "inquiryCategory": "청구·환불",
           "processSummary": "AI 응대 → 상담원 연결 요청 → 상담원 상담 → 반복 폭언으로 자동 종료 (폭언 감지 2회)",
           "result": "TERMINATED"
         },
@@ -224,7 +224,7 @@
             "consultationId": 123,
             "consultationNo": "C-000123",
             "startedAt": "2026-11-12T14:20:00",
-            "inquirySummary": "수도요금 납부 방법이 어떻게 됩니까?",
+            "inquirySummary": "요금은 언제 빠져나가요?",
             "abuseCount": 2,
             "status": "TERMINATED"
           }
@@ -310,7 +310,7 @@
         "customerLoginId": "user0007",
         "startedAt": "2026-11-12T14:20:00",
         "closedAt": "2026-11-12T14:31:00",
-        "inquirySummary": "수도요금 납부 방법이 어떻게 됩니까?",
+        "inquirySummary": "요금은 언제 빠져나가요?",
         "abuseCount": 2,
         "status": "TERMINATED"
       }
@@ -490,8 +490,8 @@
     },
     "summary": {
       "summaryStatus": "DONE",
-      "inquiryCategory": "상하수도",
-      "inquirySummary": "수도요금 납부 방법이 어떻게 됩니까?",
+      "inquiryCategory": "청구·환불",
+      "inquirySummary": "요금은 언제 빠져나가요?",
       "processSummary": "AI 응대 → 상담원 연결 요청 → 상담원 상담 → 반복 폭언으로 자동 종료 (폭언 감지 2회)",
       "result": "TERMINATED"
     },
@@ -500,7 +500,7 @@
         "messageId": 9001,
         "senderType": "CUSTOMER",
         "senderName": "user0007",
-        "content": "수도요금 납부 방법 알려주세요",
+        "content": "요금은 언제 빠져나가요?",
         "abuseStatus": null,
         "warningNo": null,
         "createdAt": "2026-11-12T14:20:05"

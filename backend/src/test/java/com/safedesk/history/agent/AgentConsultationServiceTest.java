@@ -89,7 +89,7 @@ class AgentConsultationServiceTest {
         when(repository.search(any(), any(), any(), any(), any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(
                         new AgentConsultationRow(1L, "user04", started, started.plusMinutes(8),
-                                "주민센터 민원 문의", "TERMINATED", 2L)
+                                "통화품질 문의", "TERMINATED", 2L)
                 ), PageRequest.of(0, 1), 2));
 
         PageResponse<AgentConsultationResponseDTO> result = service.search(AGENT_ID, null, null, null, null, 0, 1);
@@ -98,7 +98,7 @@ class AgentConsultationServiceTest {
         assertThat(dto.consultationNo()).isEqualTo("C-000001");
         assertThat(dto.customerLoginId()).isEqualTo("user04");
         assertThat(dto.closedAt()).isEqualTo(started.plusMinutes(8));
-        assertThat(dto.inquirySummary()).isEqualTo("주민센터 민원 문의");
+        assertThat(dto.inquirySummary()).isEqualTo("통화품질 문의");
         assertThat(dto.abuseCount()).isEqualTo(2);
         assertThat(result.hasNext()).isTrue();
     }

@@ -22,6 +22,16 @@ public class Message {
     @Column(name="abuse_status", nullable = true, length = 20)
     private String abuseStatus;
 
+    // 아래 세 칸은 아직 채우는 코드가 없다. AI 폭언 판정과 AI 답변을 붙일 때 쓴다. (docs/ai-design.md 7장)
+    @Column(name="request_summary", length = 255)
+    private String requestSummary;
+
+    @Column(name="faq_id")
+    private Long faqId;
+
+    @Column(name="source_doc", length = 100)
+    private String sourceDoc;
+
     @Column(name="created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -47,6 +57,18 @@ public class Message {
         return abuseStatus;
     }
 
+    public String getRequestSummary() {
+        return requestSummary;
+    }
+
+    public Long getFaqId() {
+        return faqId;
+    }
+
+    public String getSourceDoc() {
+        return sourceDoc;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -69,6 +91,18 @@ public class Message {
 
     public void setAbuseStatus(String abuseStatus) {
         this.abuseStatus = abuseStatus;
+    }
+
+    public void setRequestSummary(String requestSummary) {
+        this.requestSummary = requestSummary;
+    }
+
+    public void setFaqId(Long faqId) {
+        this.faqId = faqId;
+    }
+
+    public void setSourceDoc(String sourceDoc) {
+        this.sourceDoc = sourceDoc;
     }
 
     public void setCreatedAt(LocalDateTime createdAt) {

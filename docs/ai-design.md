@@ -1,6 +1,6 @@
 # Cushion AI 설계
 
-> **여기 적힌 기능은 아직 코드에 없다.** 앞으로 만들 것을 적은 문서다. 지금 코드의 동작은 [api/](api/README.md)와 [policy.md](policy.md)에 있고, 이 문서와 다른 점은 [8장](#8-지금-코드와-다른-곳)에 모았다.
+> **여기 적힌 기능은 아직 코드에 없다.** 앞으로 만들 것을 적은 문서다. DB 변경([7장](#7-db-변경))만 먼저 반영했다. 지금 코드의 동작은 [api/](api/README.md)와 [policy.md](policy.md)에 있고, 이 문서와 다른 점은 [8장](#8-지금-코드와-다른-곳)에 모았다.
 > 설계는 Notion의 Cushion 페이지에서 정하고 개발에 필요한 내용만 여기로 옮긴다. (2026-12-30 기준)
 > 기능을 구현하면 같은 PR에서 이 문서의 해당 부분을 `contract.md`, `policy.md`, `api/`로 옮긴다.
 
@@ -49,7 +49,7 @@ Next.js → Spring Boot → FastAPI (포트 8000) → AI API
 | [wiki/abuse/examples.md](../wiki/abuse/examples.md) | 폭언인 예와 아닌 예 | 매번 전체 (CAG) |
 | [wiki/abuse/exceptions.md](../wiki/abuse/exceptions.md) | 헷갈리는 말의 판정 | 매번 전체 (CAG) |
 | [wiki/answer/rules.md](../wiki/answer/rules.md) | 답변 규칙 | 매번 전체 (CAG) |
-| FAQ 20개 | MySQL `faq` 테이블. 넣을 원본은 [faq.md](faq.md) | 매번 전체 (CAG) |
+| FAQ 20개 | MySQL `faq` 테이블. 원본은 [faq.md](faq.md) | 매번 전체 (CAG) |
 | `wiki/policy/` 6개 | 가상 통신사 "쿠션모바일"의 안내 문서 | 매번 전체 (CAG) |
 
 ### 왜 모두 CAG인가
@@ -81,7 +81,7 @@ CAG는 자료 전체를 매번 프롬프트에 넣는 방식이고, RAG는 질�
 - 규칙과 금액은 공개된 실제 자료를 참고해 정했다. 무엇을 참고했고 무엇을 지어냈는지는 [policy-sources.md](policy-sources.md)에 있다.
 - 금액이나 기간을 바꾸면 여섯 문서, [faq.md](faq.md), `policy-sources.md`에서 같은 값을 모두 찾아 함께 고친다.
 - 시험 문장 200개는 `wiki/`에 넣지 않는다.
-- 지금 `schema.sql`의 FAQ 30개는 서울시 민원 내용이다. AI 답변을 붙이기 전에 [faq.md](faq.md)의 20개로 바꾼다. 문의 유형 5개(요금제 / 청구·환불 / 약정·해지 / 로밍·부가서비스 / 분실·명의)에 4개씩이다. 예시 상담 데이터도 같은 주제로 다시 만든다.
+- `schema.sql`의 FAQ와 예시 상담은 쿠션모바일 내용이다. 문의 유형 5개(요금제 / 청구·환불 / 약정·해지 / 로밍·부가서비스 / 분실·명의)에 4개씩이다.
 
 ## 3. 폭언 판정과 가리기
 
@@ -245,7 +245,7 @@ Java만 부르는 내부 API다. 주소는 `http://{AI 서버}:8000`이고 모�
 
 ## 7. DB 변경
 
-새 테이블은 `abuse_log_type` 하나다. 지금 `schema.sql`에는 아직 하나도 반영되지 않았다.
+새 테이블은 `abuse_log_type` 하나다. `schema.sql`과 엔티티에 반영했다. **새 칸을 채우는 코드는 아직 없다.** 예외로 `abuse_log.chat_stage`는 원문을 저장할 때 `AGENT_CHAT`을 넣는다. 지금은 상담원 채팅에서만 폭언을 잡기 때문이다.
 
 | 테이블 | 칸 | 변경 | 쓰임 |
 | --- | --- | --- | --- |
@@ -264,7 +264,18 @@ Java만 부르는 내부 API다. 주소는 `http://{AI 서버}:8000`이고 모�
 - AI가 응답하지 않아 금칙어로만 잡은 폭언은 종류를 모르므로 `abuse_log_type`에 줄이 없다.
 - `request_summary`는 메시지 하나의 요청이고 `inquiry_summary`는 상담 전체의 요청이다.
 - `consultation.faq_id`는 상담에서 **처음** 쓴 FAQ이고 새 `message.faq_id`는 **답변마다** 쓴 FAQ다.
-- 새 칸의 데이터 타입은 만들 때 정해서 이 표에 적는다.
+- 데이터 타입과 값은 아래와 같다. 영문 값은 다른 상태값에 맞춰 임시로 정했다. ([9장](#9-구현하기-전에-정할-것) Q5)
+
+| 칸 | 타입 | 값 |
+| --- | --- | --- |
+| `message.request_summary` | varchar(255), null 가능 | |
+| `message.faq_id` | bigint, null 가능 | FAQ를 지우면 null이 된다 |
+| `message.source_doc` | varchar(100), null 가능 | |
+| `abuse_log.reason` | varchar(255), null 가능 | |
+| `abuse_log.chat_stage` | varchar(20), 필수 | `AI_CHAT`, `AGENT_CHAT` |
+| `abuse_log_type.abuse_type` | varchar(30), 필수 | `PROFANITY`(욕설), `INSULT`(인격 모독), `THREAT`(협박), `SEXUAL_HARASSMENT`(성희롱), `DISCRIMINATION`(차별), `PRIVACY`(사생활 침해) |
+
+- 예시 데이터의 폭언에는 새 칸도 채워 두었다. AI가 판정한 결과가 아니라 손으로 넣은 값이다.
 
 ## 8. 지금 코드와 다른 곳
 
@@ -278,7 +289,7 @@ Java만 부르는 내부 API다. 주소는 `http://{AI 서버}:8000`이고 모�
 | WebSocket `MESSAGE`가 고객과 상담원에게 같은 내용으로 간다 | `PENDING` 메시지의 내용이 상담원에게 가지 않게 한다 |
 | `AiGateway`에 `reply()`만 있고 구현은 `MockAiGateway`뿐이다 | `moderate()`, `reply()`, `handoff()`를 두고 FastAPI를 부른다 |
 | FAQ가 안 맞으면 `[목업]` 문장을, AI가 실패하면 키워드 FAQ 답변을 보여준다 | 둘 다 없애고 상담원 연결을 제안한다 |
-| `ChatRoom.js`의 `QUICK_QUESTIONS`(서울시 민원 질문 3개)가 버튼으로 나온다. 누르면 문장을 입력한 것처럼 서버로 보내고(CUS-02), 서버가 키워드로 FAQ를 찾는다 | 두 단계 버튼으로 바꾼다. `faqId`를 보내고 저장된 답을 받는다 |
+| `ChatRoom.js`의 `QUICK_QUESTIONS`(FAQ 질문 3개)가 버튼으로 나온다. 누르면 문장을 입력한 것처럼 서버로 보내고(CUS-02), 서버가 키워드로 FAQ를 찾는다 | 두 단계 버튼으로 바꾼다. `faqId`를 보내고 저장된 답을 받는다 |
 | 고객이 FAQ를 조회하는 API가 없다. 관리자용(API-ADM-08)도 명세만 있다 | 고객용 FAQ 조회 API를 만든다 |
 | 재시도가 없다. 서버 10초, 화면 15초를 기다린다 | 재시도 포함 10초. 판정 3초를 더해도 13초라 화면의 15초 안에 든다 |
 | 폭언 수를 세는 기준이 둘이다. `message.abuse_status`(HIS-04·05·06, INT-01)와 `abuse_log`(HIS-03·07, API-ADM-05·07) | AI 상담 폭언이 들어오면 숫자의 뜻이 달라진다. 화면마다 `chat_stage`로 거를지 정한다 |
@@ -310,7 +321,7 @@ Java만 부르는 내부 API다. 주소는 `http://{AI 서버}:8000`이고 모�
 | Q2 | 판정 결과를 화면에 어떻게 알릴까? | 이미 보낸 메시지를 바꾸는 WebSocket 메시지 종류가 없다 |
 | Q3 | 판정을 기다리는 동안 상담이 끝나면? | 끝난 상담의 폭언을 위반으로 셀지, `PENDING`을 어떤 값으로 끝낼지 정해야 한다 |
 | Q4 | 3초를 넘겨 확인하지 못한 메시지의 상태는? | `NORMAL`로 두면 "정상으로 판정함"과 "확인하지 못함"을 나중에 구분할 수 없다 |
-| Q5 | `abuse_type`, `chat_stage`를 DB에 어떤 값으로 저장할까? | 다른 상태값은 영문이다. API 예시는 한글 종류를 쓴다 |
+| Q5 | `abuse_type`, `chat_stage`를 DB에 어떤 값으로 저장할까? | 다른 상태값에 맞춰 영문으로 넣어 두었다(7장). API 예시는 한글 종류를 쓴다. 이대로 둘지, 바꾸는 일은 Java와 Python 중 어디서 할지 정해야 한다 |
 | Q6 | `/handoff`의 제한 시간은? | 기다리는 고객은 없지만 끝없이 기다리게 둘 수 없다 |
 | Q7 | 이미 가리지 않고 저장된 AI 상담 메시지는? | 코드를 고쳐도 예전 메시지는 상담원에게 그대로 보인다 |
 | Q8 | `faq_keyword`를 지운 뒤 문의 유형과 해결 여부는 무엇으로 정할까? | 지금은 키워드로 찾은 첫 FAQ(`consultation.faq_id`)로 정한다. 정책 문서만으로 답하면 FAQ 번호가 없다 |

@@ -10,6 +10,7 @@ import com.safedesk.moderation.dto.AbuseFilterResult;
 import com.safedesk.moderation.dto.TerminationResult;
 import com.safedesk.moderation.dto.WarningResult;
 import com.safedesk.moderation.entity.AbuseLog;
+import com.safedesk.moderation.entity.ChatStage;
 import com.safedesk.moderation.entity.Warning;
 import com.safedesk.moderation.filter.AbuseFilter;
 import com.safedesk.moderation.repository.AbuseLogRepository;
@@ -72,11 +73,12 @@ public class ModerationService {
 
     /**
      * ② 원문 저장. ChatService 가 메시지를 저장한 「뒤」, ABUSIVE 일 때만 호출한다.
+     * 지금은 상담원 채팅에서만 부르므로 단계는 항상 AGENT_CHAT 이다.
      *
      * @return 저장된 AbuseLog (MOD-02 에서 경고에 abuse_log_id 를 연결할 때 쓴다)
      */
     public AbuseLog saveOriginal(long messageId, long consultationId, String originalContent) {
-        return abuseLogRepository.save(new AbuseLog(messageId, consultationId, originalContent));
+        return abuseLogRepository.save(new AbuseLog(messageId, consultationId, originalContent, ChatStage.AGENT_CHAT));
     }
 
     /**
