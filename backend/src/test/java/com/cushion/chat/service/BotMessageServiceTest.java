@@ -20,6 +20,7 @@ import com.cushion.faq.dto.FaqMatch;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -97,6 +98,7 @@ class BotMessageServiceTest {
         assertThat(response.faqId()).isEqualTo(5L);
         assertThat(response.handoffSuggested()).isFalse();
         verify(customerConsultationRepository).recordFirstFaqMatch(CHAT_ID, 5L, "청구·환불");
+        assertSavedFaqIds(null, 5L);
     }
 
     @Test
@@ -121,6 +123,7 @@ class BotMessageServiceTest {
         assertThat(response.answerSource()).isEqualTo(AnswerSource.FAQ_FALLBACK);
         assertThat(response.botMessage().content()).isEqualTo(BILLING_FAQ.answer());
         assertThat(response.handoffSuggested()).isFalse();
+        assertSavedFaqIds(null, 5L);
     }
 
     @Test
@@ -134,7 +137,7 @@ class BotMessageServiceTest {
         assertThat(response.botMessage().content()).isEqualTo(BotMessageService.MSG_NO_ANSWER);
         assertThat(response.handoffSuggested()).isTrue();
         assertThat(response.handoffReason()).isEqualTo(HandoffReason.NO_FAQ_MATCH);
-        verify(messageRepository, times(2)).save(any());   // 고객 메시지 + 봇 메시지 모두 남는다
+        assertSavedFaqIds(null, null);   // 고객 메시지 + 봇 메시지 모두 남고, 답을 준 것이 아니라 근거는 없다
     }
 
     @Test
@@ -145,6 +148,16 @@ class BotMessageServiceTest {
         assertThat(response.handoffSuggested()).isTrue();
         assertThat(response.handoffReason()).isEqualTo(HandoffReason.CUSTOMER_REQUEST);
         verify(aiGateway, never()).reply(any());
+    }
+
+    @Test
+    @DisplayName("상담원을 찾는 문장에 FAQ 가 맞아도, 답을 주지 않았으므로 봇 메시지에 faq_id 를 적지 않는다")
+    void agentRequestWithFaqMatchHasNoFaqId() {
+        when(faqMatcher.match(anyString())).thenReturn(Optional.of(BILLING_FAQ));
+
+        service.send(CHAT_ID, CUSTOMER_ID, "요금 문제로 상담원 연결해 주세요");
+
+        assertSavedFaqIds(null, null);
     }
 
     @Test
@@ -159,6 +172,7 @@ class BotMessageServiceTest {
 
         assertThat(response.handoffReason()).isEqualTo(HandoffReason.REPEATED_QUESTION);
         verify(aiGateway, never()).reply(any());
+        assertSavedFaqIds(null, null);
     }
 
     @Test
@@ -231,6 +245,13 @@ class BotMessageServiceTest {
         when(consultationRepository.findById(CHAT_ID)).thenReturn(Optional.empty());
 
         assertErrorCode(ErrorCode.CHAT_NOT_FOUND);
+    }
+
+    // 저장한 고객 메시지와 봇 메시지의 faq_id
+    private void assertSavedFaqIds(Long customer, Long bot) {
+        ArgumentCaptor<Message> saved = ArgumentCaptor.forClass(Message.class);
+        verify(messageRepository, times(2)).save(saved.capture());
+        assertThat(saved.getAllValues()).extracting(Message::getFaqId).containsExactly(customer, bot);
     }
 
     private void assertErrorCode(ErrorCode expected) {

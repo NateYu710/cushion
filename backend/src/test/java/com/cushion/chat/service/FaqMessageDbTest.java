@@ -146,7 +146,7 @@ class FaqMessageDbTest {
             SELECT CONCAT_WS('|', sender_type, IFNULL(sender_id, '-'), IFNULL(faq_id, '-'), content)
             FROM message WHERE consultation_id = ? ORDER BY message_id
             """, String.class, chatId))
-            .containsExactly("CUSTOMER|" + customerId + "|-|" + BILLING_QUESTION, "AI|-|5|" + answer);
+            .containsExactly("CUSTOMER|" + customerId + "|5|" + BILLING_QUESTION, "AI|-|5|" + answer);
         assertThat(jdbc.queryForObject("SELECT CONCAT(faq_id, inquiry_category, status) FROM consultation WHERE consultation_id = ?",
             String.class, chatId)).isEqualTo("5청구·환불AI_CHAT");
     }

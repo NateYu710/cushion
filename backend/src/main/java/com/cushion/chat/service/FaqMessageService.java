@@ -46,8 +46,11 @@ public class FaqMessageService {
         Faq faq = faqRepository.findById(faqId)
             .orElseThrow(() -> new BusinessException(ErrorCode.FAQ_NOT_FOUND));
 
-        Message question = messageRepository.save(BotMessageService.newMessage(
-            chatId, BotMessageService.SENDER_CUSTOMER, customerId, faq.getQuestion()));
+        // 질문에도 faq_id 를 적는다. 직접 입력한 질문에는 없어서, 반복 질문 판정(CUS-02)이 버튼 질문을 건너뛸 수 있다
+        Message question = BotMessageService.newMessage(
+            chatId, BotMessageService.SENDER_CUSTOMER, customerId, faq.getQuestion());
+        question.setFaqId(faq.getFaqId());
+        messageRepository.save(question);
 
         Message answer = BotMessageService.newMessage(chatId, BotMessageService.SENDER_BOT, null, faq.getAnswer());
         answer.setFaqId(faq.getFaqId());

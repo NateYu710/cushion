@@ -66,6 +66,9 @@ class ChatResolutionDbTest {
     private FaqMessageService faqMessageService;
 
     @Autowired
+    private BotMessageService botMessageService;
+
+    @Autowired
     private DashboardRepository dashboardRepository;
 
     @Autowired
@@ -107,25 +110,25 @@ class ChatResolutionDbTest {
     }
 
     @Test
-    @DisplayName("해결됐어요: CLOSED·RESOLVED 이고 요약이 덮어쓰지 않는다. 대시보드의 해결 수와 AI 종료 수가 함께 는다")
+    @DisplayName("해결됐어요: CLOSED·RESOLVED 이고 요약이 덮어쓰지 않는다. 챗봇 해결률의 분모와 분자가 함께 는다")
     void resolved() throws Exception {
         CloseTypeRow before = closeTypes();
 
         cancelOverHttp("{\"resolved\": true}");
 
         assertThat(row()).isEqualTo("CLOSED|NORMAL|RESOLVED|AI 응대 → 고객 종료");
-        assertDashboardIncrease(before, 1, 1);
+        assertDashboardIncrease(before, 1, 1, 1);
     }
 
     @Test
-    @DisplayName("아직이에요: CLOSED·UNRESOLVED. AI 종료 수만 늘고 해결 수는 그대로다")
+    @DisplayName("아직이에요: CLOSED·UNRESOLVED. 챗봇 해결률의 분모만 는다")
     void unresolved() throws Exception {
         CloseTypeRow before = closeTypes();
 
         cancelOverHttp("{\"resolved\": false}");
 
         assertThat(row()).isEqualTo("CLOSED|NORMAL|UNRESOLVED|AI 응대 → 고객 종료");
-        assertDashboardIncrease(before, 1, 0);
+        assertDashboardIncrease(before, 1, 1, 0);
     }
 
     @Test
@@ -159,7 +162,7 @@ class ChatResolutionDbTest {
     }
 
     @Test
-    @DisplayName("대기 취소는 전과 같이 UNRESOLVED 이고 AI 종료로 세지 않는다")
+    @DisplayName("대기 취소는 전과 같이 UNRESOLVED 이고, 챗봇 해결률의 분모에만 들어간다")
     void queueCancel() {
         CloseTypeRow before = closeTypes();
         customerChatService.handoff(chatId, customerId);
@@ -167,7 +170,80 @@ class ChatResolutionDbTest {
         customerChatService.cancel(chatId, customerId, null);
 
         assertThat(row()).startsWith("CLOSED|QUEUE_CANCEL|UNRESOLVED|");
-        assertDashboardIncrease(before, 0, 0);
+        assertDashboardIncrease(before, 0, 1, 0);
+    }
+
+    @Test
+    @DisplayName("챗봇 해결률: FAQ 답을 본 뒤 상담원에게 넘어가 끝나면, 결과가 해결이어도 분모에만 들어간다")
+    void answeredThenAgent() {
+        CloseTypeRow before = closeTypes();
+        customerChatService.handoff(chatId, customerId);
+
+        closeByAgent();
+
+        assertDashboardIncrease(before, 0, 1, 0);
+    }
+
+    @Test
+    @DisplayName("챗봇 해결률: 챗봇 답 없이 해결됐다고만 답하면 분모와 분자에서 빠지고, 답은 상담에 남는다")
+    void resolvedWithoutAnswer() {
+        startWithoutAnswer();
+        CloseTypeRow before = closeTypes();
+
+        customerChatService.cancel(chatId, customerId, true);
+
+        assertThat(row()).startsWith("CLOSED|NORMAL|RESOLVED|");
+        assertDashboardIncrease(before, 1, 0, 0);
+    }
+
+    @Test
+    @DisplayName("챗봇 해결률: 챗봇 답 없이 바로 상담원에게 연결되어 끝나면 빠진다")
+    void agentWithoutAnswer() {
+        startWithoutAnswer();
+        CloseTypeRow before = closeTypes();
+        customerChatService.handoff(chatId, customerId);
+
+        closeByAgent();
+
+        assertDashboardIncrease(before, 0, 0, 0);
+    }
+
+    @Test
+    @DisplayName("챗봇 해결률: 직접 입력한 질문은 FAQ 로 답했을 때만 세고, 상담원 연결 안내만 받으면 빠진다")
+    void typedQuestion() {
+        startWithoutAnswer();
+        CloseTypeRow before = closeTypes();
+        botMessageService.send(chatId, customerId, "요금은 언제 빠져나가요?");
+        customerChatService.cancel(chatId, customerId, true);
+        assertDashboardIncrease(before, 1, 1, 1);
+
+        chatId = customerChatService.start(customerId).chatId();
+        before = closeTypes();
+        botMessageService.send(chatId, customerId, "요금은 언제 빠져나가요? 상담원 연결해 주세요");
+        customerChatService.cancel(chatId, customerId, true);
+        assertDashboardIncrease(before, 1, 0, 0);
+    }
+
+    @Test
+    @DisplayName("챗봇 해결률: 정책 문서를 근거로 한 AI 답(source_doc)도 센다")
+    void answeredFromPolicyDocument() {
+        startWithoutAnswer();
+        CloseTypeRow before = closeTypes();
+        jdbc.update("INSERT INTO message (consultation_id, sender_type, content, source_doc) VALUES (?, 'AI', '답', '청구와 환불')", chatId);
+
+        customerChatService.cancel(chatId, customerId, true);
+
+        assertDashboardIncrease(before, 1, 1, 1);
+    }
+
+    @Test
+    @DisplayName("챗봇 해결률: 챗봇 답을 받은 상담이 기간에 없으면 분모는 0 이다")
+    void noClosedChat() {
+        LocalDateTime past = LocalDateTime.of(2020, 1, 1, 0, 0);
+        CloseTypeRow row = dashboardRepository.closeTypes(past, past.plusDays(1));
+
+        assertThat(toLong(row.getChatbotAnsweredCount())).isZero();
+        assertThat(toLong(row.getChatbotResolvedCount())).isZero();
     }
 
     // 타이밍에 따라 겹치지 않을 수도 있어서 여러 번 돌린다
@@ -227,11 +303,27 @@ class ChatResolutionDbTest {
         return dashboardRepository.closeTypes(now.minusDays(1), now.plusDays(1));
     }
 
-    private void assertDashboardIncrease(CloseTypeRow before, long aiClosed, long aiResolved) {
+    // 종료 유형의 챗봇 응대 종료, 챗봇 해결률의 분모와 분자가 얼마나 늘었는지. 종료 상담은 한 건 늘어야 한다
+    private void assertDashboardIncrease(CloseTypeRow before, long aiClosed, long answered, long resolved) {
         CloseTypeRow after = closeTypes();
         assertThat(toLong(after.getAiClosedCount()) - toLong(before.getAiClosedCount())).isEqualTo(aiClosed);
-        assertThat(toLong(after.getAiResolvedCount()) - toLong(before.getAiResolvedCount())).isEqualTo(aiResolved);
+        assertThat(toLong(after.getChatbotAnsweredCount()) - toLong(before.getChatbotAnsweredCount())).isEqualTo(answered);
+        assertThat(toLong(after.getChatbotResolvedCount()) - toLong(before.getChatbotResolvedCount())).isEqualTo(resolved);
         assertThat(toLong(after.getTotalClosedCount()) - toLong(before.getTotalClosedCount())).isEqualTo(1);
+    }
+
+    // 인사말만 있고 챗봇 답은 없는 새 상담
+    private void startWithoutAnswer() {
+        customerChatService.cancel(chatId, customerId, null);
+        chatId = customerChatService.start(customerId).chatId();
+        jdbc.update("INSERT INTO message (consultation_id, sender_type, content) VALUES (?, 'AI', '안녕하세요, AI 상담입니다.')", chatId);
+    }
+
+    private void closeByAgent() {
+        jdbc.update("""
+            UPDATE consultation SET status = 'CLOSED', agent_id = 5, accepted_at = NOW(), closed_at = NOW(),
+                   closed_by = 'AGENT', close_reason = 'NORMAL', result = 'RESOLVED' WHERE consultation_id = ?
+            """, chatId);
     }
 
     private static long toLong(Number n) {

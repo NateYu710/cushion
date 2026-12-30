@@ -17,10 +17,10 @@ public record DashboardResponseDTO(
     public record Period(String type, LocalDate from, LocalDate to) {
     }
 
-    // 요약 카드. 비율은 소수점 한 자리, 분모가 0 이면 null (화면: "집계할 데이터가 없습니다.")
+    // 요약 카드. 비율은 소수점 한 자리, 분모가 0 이면 null (화면: 카드는 "—")
     public record Cards(
         long totalConsultationCount,        // 기간 내 시작된 상담 (모든 상태)
-        Double aiOnlyResolvedRate,          // 상담원 연결 없이 끝나고 고객이 해결됐다고 답한 상담 ÷ 기간 내 종료 상담 × 100
+        Double chatbotResolvedRate,         // 챗봇 답을 받은 종료 상담 중 상담원 없이 고객이 해결됐다고 답한 비율
         long abuseDetectedCount,            // 기간 내 폭언 감지 메시지 수
         long autoTerminatedCount,           // 기간 내 시스템 자동 종료
         long newSanctionCount,              // 기간 내 생긴 이용정지

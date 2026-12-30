@@ -15,7 +15,7 @@ const PERIODS = [
 
 // 종료 유형 (명세 4종)
 const CLOSE_TYPES = [
-  { key: "aiClosed", label: "AI 응대 종료" },
+  { key: "aiClosed", label: "챗봇 응대 종료" },
   { key: "agentClosed", label: "상담원 종료" },
   { key: "queueCanceled", label: "대기 중 취소" },
   { key: "terminated", label: "강제 종료 " },
@@ -67,7 +67,7 @@ export default function DashboardView() {
 
       <div className="stats">
         <div className="stat"><span>전체 상담</span><b>{cards ? cards.totalConsultationCount : "—"}</b></div>
-        <div className="stat"><span>AI 단독 해결</span><b>{cards ? formatRate(cards.aiOnlyResolvedRate) : "—"}</b></div>
+        <div className="stat"><span>챗봇 해결률</span><b>{cards ? formatRate(cards.chatbotResolvedRate) : "—"}</b></div>
         <div className="stat"><span>폭언 감지</span><b style={{ color: "var(--warn)" }}>{cards ? cards.abuseDetectedCount : "—"}</b></div>
         <div className="stat"><span>자동 종료</span><b>{cards ? cards.autoTerminatedCount : "—"}</b></div>
         <div className="stat"><span>신규 제재</span><b style={{ color: "var(--danger)" }}>{cards ? `${cards.newSanctionCount}건` : "—"}</b></div>

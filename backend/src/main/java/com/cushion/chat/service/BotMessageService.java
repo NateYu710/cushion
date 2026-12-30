@@ -100,7 +100,9 @@ public class BotMessageService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.CHAT_NOT_FOUND));
             requireBotChat(current);
             match.ifPresent(faq -> customerConsultationRepository.recordFirstFaqMatch(chatId, faq.faqId(), faq.category()));
-            return messageRepository.save(newMessage(chatId, SENDER_BOT, null, reply.content()));
+            Message answer = newMessage(chatId, SENDER_BOT, null, reply.content());
+            answer.setFaqId(reply.faqId());
+            return messageRepository.save(answer);
         });
 
         return new BotMessageResponseDTO(
@@ -164,11 +166,11 @@ public class BotMessageService {
 
         Reply reply;
         if (result.success()) {
-            reply = Reply.answer(result.content(), AnswerSource.AI);
+            reply = Reply.answer(result.content(), AnswerSource.AI, match);
         } else if (match.isPresent()) {
-            reply = Reply.answer(match.get().answer(), AnswerSource.FAQ_FALLBACK);
+            reply = Reply.answer(match.get().answer(), AnswerSource.FAQ_FALLBACK, match);
         } else {
-            reply = new Reply(MSG_NO_ANSWER, AnswerSource.NO_ANSWER, HandoffReason.NO_FAQ_MATCH);
+            reply = Reply.handoff(MSG_NO_ANSWER, HandoffReason.NO_FAQ_MATCH);
         }
 
         // AI 호출 기록은 DB 가 아니라 서버 로그로 남긴다 (contract.md D-12). 고객 질문·답변 원문은 남기지 않는다
@@ -188,15 +190,16 @@ public class BotMessageService {
     }
 
     // 봇 답변 내용과 출처. handoffReason 이 있으면 상담원 연결을 제안한다
-    private record Reply(String content, String answerSource, String handoffReason) {
+    // faqId 는 답의 근거로 쓴 FAQ 다. 대시보드가 이 값으로 챗봇 답을 세므로, 답을 주지 않은 안내 문구에는 넣지 않는다
+    private record Reply(String content, String answerSource, String handoffReason, Long faqId) {
 
-        static Reply answer(String content, String answerSource) {
-            return new Reply(content, answerSource, null);
+        static Reply answer(String content, String answerSource, Optional<FaqMatch> match) {
+            return new Reply(content, answerSource, null, match.map(FaqMatch::faqId).orElse(null));
         }
 
         // 상담원 연결 제안은 답을 주지 않은 것이므로 NO_ANSWER 로 둔다
         static Reply handoff(String content, String handoffReason) {
-            return new Reply(content, AnswerSource.NO_ANSWER, Objects.requireNonNull(handoffReason));
+            return new Reply(content, AnswerSource.NO_ANSWER, Objects.requireNonNull(handoffReason), null);
         }
     }
 }

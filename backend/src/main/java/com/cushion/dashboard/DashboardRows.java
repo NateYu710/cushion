@@ -17,7 +17,8 @@ public final class DashboardRows {
     public interface CloseTypeRow {
         Number getTotalClosedCount();
         Number getAiClosedCount();
-        Number getAiResolvedCount();   // aiClosed 중 고객이 해결됐다고 답한 수
+        Number getChatbotAnsweredCount();   // 챗봇 답을 받은 상담 (챗봇 해결률의 분모)
+        Number getChatbotResolvedCount();   // 그중 상담원 없이 고객이 해결됐다고 답한 상담 (분자)
         Number getAgentClosedCount();
         Number getQueueCanceledCount();
         Number getTerminatedCount();
