@@ -12,6 +12,15 @@
 | API-ADM-10 | PUT | `/api/admin/faqs/{faqId}` | FAQ 수정 | 필요 (ADMIN) | 미구현 | 장건웅 | could |
 | API-ADM-11 | DELETE | `/api/admin/faqs/{faqId}` | FAQ 삭제 | 필요 (ADMIN) | 미구현 | 장건웅 | could |
 
+### 예정: 고객용 FAQ API
+
+아직 명세와 코드가 없다. AI 상담 화면의 두 단계 버튼에 필요하다. 설계는 [ai-design.md 4장](../ai-design.md#4-ai-상담-답변), 넣을 데이터는 [FAQ 20개](../faq.md)에 있다. API ID, 주소, 응답 형식은 만들 때 정한다.
+
+| 필요한 기능 | 인증 | 하는 일 |
+| --- | --- | --- |
+| FAQ 조회 | CUSTOMER | 20개를 `faqId`, `category`, `question`과 함께 문의 유형 순서로 준다. 관리자용(API-ADM-08)과 달리 페이지를 나누지 않고 `keywords`를 주지 않는다 |
+| 고른 FAQ 남기기 | CUSTOMER, 본인 상담만 | `faqId`를 받아 질문과 답을 메시지로 저장하고 답을 돌려준다. `AI_CHAT`인 상담에서만 된다. AI를 부르지 않는다 |
+
 ---
 
 ## API-ADM-08 FAQ 목록 조회

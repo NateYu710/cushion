@@ -17,6 +17,7 @@ Cushion은 폭언은 가리고 고객의 요청만 상담원에게 전하는 AI 
 | [docs/policy.md](docs/policy.md) | 경고·종료·정지 기준, 권한을 다룰 때 |
 | [docs/api/](docs/api/README.md) | API를 만들거나 고칠 때 |
 | [docs/ai-design.md](docs/ai-design.md) | AI 기능을 다룰 때. 아직 코드에 없는 설계다. 9장의 질문은 정해지지 않았다 |
+| [docs/faq.md](docs/faq.md) | FAQ 20개를 고치거나 DB에 넣을 때. 아직 DB에는 없다 |
 | [wiki/](docs/ai-design.md#2-ai가-읽는-문서) | AI가 읽는 판정 기준, 답변 규칙, 가상 통신사 정책 문서를 고칠 때 |
 | [frontend/AGENTS.md](frontend/AGENTS.md) | `frontend/` 코드를 쓰기 전에 반드시 |
 
@@ -87,7 +88,9 @@ wiki/          AI가 읽는 문서 (abuse, answer, policy). 읽는 서버는 아
 - 고객 화면에 새로운 목업 답변이나 키워드 대체 답변을 넣지 않는다.
 - 전화번호와 주민등록번호는 AI API로 보내기 전에 가린다.
 - `wiki/`에 시험 문장을 넣지 않는다. 실제 통신사의 이름이나 문구도 쓰지 않는다.
-- `wiki/policy/`의 금액과 기간은 여러 문서에 나온다. 하나를 바꾸면 나머지와 [docs/policy-sources.md](docs/policy-sources.md)도 찾아 맞춘다.
+- FAQ와 정책 문서는 매번 전체를 프롬프트에 넣는다. 벡터 DB나 문서 검색(RAG)을 시키지 않았으면 만들지 않는다.
+- `wiki/policy/`의 금액과 기간은 여러 문서에 나온다. 하나를 바꾸면 나머지와 [docs/faq.md](docs/faq.md), [docs/policy-sources.md](docs/policy-sources.md)도 찾아 맞춘다. 문서마다 1~2쪽을 넘기지 않는다.
+- 약관 같은 PDF나 거기서 옮긴 원문을 저장소에 넣지 않는다.
 
 ### 문서와 Git
 

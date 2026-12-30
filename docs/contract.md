@@ -248,6 +248,7 @@ D-11 확정용 표다. 왼쪽은 화면 설계서, 오른쪽은 지금 `frontend
 | HandoffReason | `CUSTOMER_REQUEST`, `NO_FAQ_MATCH`, `REPEATED_QUESTION` | `NO_FAQ_MATCH` → `NO_EVIDENCE`, `AI_FAILED` 추가 |
 | AnswerSource | `AI`, `FAQ_FALLBACK`, `NO_ANSWER` | 응답에서 뺀다. 프론트는 지금도 쓰지 않는다 |
 | CUS-02 응답 | `answerSource`, `faqId` 등 | `sourceDoc`(참고한 정책 문서), `abuseNotice`(폭언 안내) 추가 |
+| 고객용 FAQ API | 없음 | FAQ 20개를 조회하는 API와, 버튼으로 고른 FAQ를 상담 기록에 남기는 API. 주소와 형식은 정하지 않음 ([api/faq.md](api/faq.md#예정-고객용-faq-api)) |
 | AI 실패 | `200` + 키워드 FAQ 답변 | `200` + 상담원 연결 제안 (`AI_FAILED`) |
 | AiMockMode | 서버 실행에 사용 | 자동 테스트에서만 사용 |
 | AiGateway | `reply()` | `moderate()`, `reply()`, `handoff()` |

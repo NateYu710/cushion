@@ -10,7 +10,7 @@ enum·URL 규칙·응답 형식·errorCode·WebSocket 이벤트 같은 공통 �
 | 회원·인증 | [auth.md](auth.md) | API-AUTH-01 ~ 06 |
 | 정책 | [policy.md](policy.md) | API-ADM-01 ~ 03 |
 | 제재 | [sanction.md](sanction.md) | API-ADM-04 ~ 07 |
-| FAQ | [faq.md](faq.md) | API-ADM-08 ~ 11 |
+| FAQ | [faq.md](faq.md) | API-ADM-08 ~ 11. 예정: 고객용 FAQ API |
 | 상담·채팅 | [chat.md](chat.md) | API-001 ~ 008 |
 | 고객 상담·AI 상담 | [customer-chat.md](customer-chat.md) | CUS-01 ~ 05 |
 | 상담 이력·통계 | [history.md](history.md) | HIS-01 ~ 07 |
