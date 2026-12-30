@@ -41,10 +41,10 @@ public void onClosed(ConsultationClosedEvent event) {
 
 | 저장 컬럼 | 템플릿 규칙 |
 | --- | --- |
-| inquiry_category | 상담 중 저장된 값(CUS-02 6단계). 없으면 "기타" |
+| inquiry_category | 상담 중 저장된 값(CUS-02 6단계, CUS-07 버튼). 없으면 "기타" |
 | inquiry_summary | `faq_id`가 가리키는 FAQ의 대표 질문(100자 넘으면 자름). 없으면 첫 고객 메시지 앞 50자 + "…". AI 상담 중 메시지는 가리지 않고 저장되므로 폭언이 섞일 수 있다. 이미 값이 있으면 그대로 둔다 |
 | process_summary | "AI 응대" → (queued_at 있으면) "상담원 연결 요청" → (accepted_at 있으면) "상담원 상담" → 종료 문구. 폭언이 있으면 "(폭언 감지 N회)" 추가 |
-| result | TERMINATED → TERMINATED / 대기 취소 → UNRESOLVED / AI 단독 종료: `faq_id` 있음 → RESOLVED, 없음 → UNRESOLVED / 상담원 정상 종료 → RESOLVED |
+| result | TERMINATED → TERMINATED / 대기 취소 → UNRESOLVED / AI 단독 종료: `faq_id` 있음(버튼으로 본 FAQ 포함) → RESOLVED, 없음 → UNRESOLVED / 상담원 정상 종료 → RESOLVED |
 
 종료 문구
 

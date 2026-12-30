@@ -84,6 +84,7 @@ D-06에서 정한 목록이다. 기준은 코드의 `ErrorCode`다. 도메인 �
 | MEMBER_NOT_FOUND | 404 | 회원을 찾을 수 없습니다. | |
 | MEMBER_INACTIVE | 403 | 사용할 수 없는 계정입니다. | (auth.md 로그인·토큰 재발급의 INACTIVE 회원) |
 | CUSTOMER_SANCTIONED | 403 | 상담 중 폭언으로 이용이 정지되었습니다. {releaseAt}에 해제됩니다. | |
+| FAQ_NOT_FOUND | 404 | FAQ를 찾을 수 없습니다. | |
 | CHAT_NOT_FOUND | 404 | 상담을 찾을 수 없습니다. | CONSULTATION_NOT_FOUND |
 | CHAT_ACCESS_DENIED | 403 | 접근 권한이 없습니다. (본인 상담·수락한 상담이 아님) | NOT_ASSIGNED_AGENT |
 | CHAT_ALREADY_OPEN | 409 | 진행 중인 상담이 존재합니다. | |
@@ -248,7 +249,6 @@ D-11 확정용 표다. 왼쪽은 화면 설계서, 오른쪽은 지금 `frontend
 | HandoffReason | `CUSTOMER_REQUEST`, `NO_FAQ_MATCH`, `REPEATED_QUESTION` | `NO_FAQ_MATCH` → `NO_EVIDENCE`, `AI_FAILED` 추가 |
 | AnswerSource | `AI`, `FAQ_FALLBACK`, `NO_ANSWER` | 응답에서 뺀다. 프론트는 지금도 쓰지 않는다 |
 | CUS-02 응답 | `answerSource`, `faqId` 등 | `sourceDoc`(참고한 정책 문서), `abuseNotice`(폭언 안내) 추가 |
-| 고객용 FAQ API | 없음 | FAQ 20개를 조회하는 API와, 버튼으로 고른 FAQ를 상담 기록에 남기는 API. 주소와 형식은 정하지 않음 ([api/faq.md](api/faq.md#예정-고객용-faq-api)) |
 | AI 실패 | `200` + 키워드 FAQ 답변 | `200` + 상담원 연결 제안 (`AI_FAILED`) |
 | AiMockMode | 서버 실행에 사용 | 자동 테스트에서만 사용 |
 | AiGateway | `reply()` | `moderate()`, `reply()`, `handoff()` |

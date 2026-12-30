@@ -4,7 +4,7 @@ AI 코딩 도구가 작업할 때마다 읽는 문서다. 여기에는 규칙만
 
 Cushion은 폭언은 가리고 고객의 요청만 상담원에게 전하는 AI 상담 서비스다. 팀 프로젝트 SafeDesk를 발전시키고 있다.
 
-- **지금 기능은 SafeDesk 때와 같다.** 이름, DB 테이블, 예시 데이터만 Cushion으로 바꿨다. AI 답변은 목업이고 폭언은 금칙어로만 잡는다. Cushion에서 바뀔 내용은 [docs/ai-design.md](docs/ai-design.md)에 있다.
+- **지금 기능은 FAQ 버튼 말고는 SafeDesk 때와 같다.** 이름, DB 테이블, 예시 데이터를 Cushion으로 바꾸고, AI 상담 화면에 두 단계 FAQ 버튼(CUS-06·07)을 더했다. AI 답변은 목업이고 폭언은 금칙어로만 잡는다. Cushion에서 바뀔 내용은 [docs/ai-design.md](docs/ai-design.md)에 있다.
 - 저장소, 패키지(`com.cushion`), DB(`cushion`) 이름은 모두 `cushion`이다. SafeDesk는 이전 팀 프로젝트를 가리킬 때만 쓴다. 로컬 폴더 이름은 `safedesk`일 수 있다.
 - 쿠션모바일은 Cushion으로 고객 상담을 하는 가상 통신사다. Cushion은 상담 서비스 이름이고, 쿠션모바일은 실제로 없는 회사다.
 
@@ -33,7 +33,7 @@ backend/src/main/java/com/cushion/
   chat/        AI 상담, 대기열, 실시간 채팅 (REST, WebSocket)
   common/      공통 응답, 예외, 보안 설정, 이벤트
   dashboard/   관리자 대시보드
-  faq/         FAQ 키워드 매칭
+  faq/         고객용 FAQ 목록, FAQ 키워드 매칭
   history/     상담 이력(admin, agent, customer), 상세, 요약
   member/      회원
   moderation/  폭언 필터, 경고, 자동 종료
