@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Icon from "../../_components/Icon";
 import { useApiGet } from "../../_lib/useApiGet";
-import { chatPath, getMessages, requestHandoff, sendBotMessage, sendFaqMessage } from "../_lib/chatApi";
+import { cancelChat, chatPath, getMessages, requestHandoff, sendBotMessage, sendFaqMessage } from "../_lib/chatApi";
+import EndChatDialog from "./EndChatDialog";
 import FaqButtons from "./FaqButtons";
 import Typewriter from "./Typewriter";
 
@@ -21,7 +22,7 @@ function AiAvatar() {
 let nextKey = 0;
 const newKey = () => `m${nextKey++}`;
 
-// SCR-005 AI 상담 (CUS-02 메시지 전송, CUS-03 상담원 연결, CUS-06·07 FAQ 버튼)
+// SCR-005 AI 상담 (CUS-02 메시지 전송, CUS-03 상담원 연결, CUS-04 상담 종료, CUS-06·07 FAQ 버튼)
 // Cache Components 는 이 화면을 숨겨 두었다가 다시 쓴다. 상담 번호가 바뀌면 이전 상담의 대화가
 // 남지 않도록 chatId 를 key 로 줘서 새로 그린다.
 export default function ChatRoom() {
@@ -40,13 +41,25 @@ function ChatRoomContent({ chatId }) {
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const faqList = useApiGet("/api/faqs");
   const [connecting, setConnecting] = useState(false);
+  // 「상담 종료」를 누르면 해결됐는지 묻는 창
+  const [askingEnd, setAskingEnd] = useState(false);
+  const [ending, setEnding] = useState(false);
   const [error, setError] = useState(null);
   const endRef = useRef(null);
   const busy = waitingReply || !historyLoaded;
 
-  // 화면이 숨겨질 때 「연결 요청 중」 잠금을 푼다. 돌아왔을 때 버튼이 눌리지 않는 일을 막는다.
+  // 화면이 숨겨질 때 「연결 요청 중」 잠금을 풀고 묻는 창을 닫는다. 돌아왔을 때 버튼이 눌리지 않는 일을 막는다.
   useLayoutEffect(() => {
-    return () => setConnecting(false);
+    return () => {
+      setConnecting(false);
+      setEnding(false);
+      setAskingEnd(false);
+    };
+  }, []);
+
+  const closeEndDialog = useCallback(() => {
+    setAskingEnd(false);
+    setError(null);
   }, []);
 
   const scrollToEnd = useCallback(() => {
@@ -169,7 +182,7 @@ function ChatRoomContent({ chatId }) {
   }
 
   async function connectAgent() {
-    if (connecting) return;
+    if (connecting || ending) return;
     setConnecting(true);
     setError(null);
     try {
@@ -198,6 +211,39 @@ function ChatRoomContent({ chatId }) {
     setConnecting(false);
   }
 
+  // 해결됐는지 대답하고 상담을 끝낸다 (CUS-04)
+  async function endChat(resolved) {
+    if (connecting || ending) return;
+    setEnding(true);
+    setError(null);
+    try {
+      const { status, body } = await cancelChat(chatId, resolved);
+      const code = body?.errorCode;
+      // 이미 종료된 상담도 200 이 온다
+      if (status === 200 && body?.success) {
+        router.replace(chatPath(body.data.status, chatId));
+        return;
+      }
+      // 다른 탭에서 상담원 연결이 먼저 된 경우: 끝내지 않고 지금 상태에 맞는 화면으로
+      if (code === "CHAT_NOT_IN_BOT" || code === "CHAT_ALREADY_ACTIVE") {
+        router.replace(chatPath(code === "CHAT_NOT_IN_BOT" ? "QUEUED" : "IN_PROGRESS", chatId));
+        return;
+      }
+      if (status === 401) {
+        router.replace("/login");
+        return;
+      }
+      if (code === "CHAT_NOT_FOUND" || code === "CHAT_ACCESS_DENIED") {
+        router.replace("/customer");
+        return;
+      }
+      setError(body?.message ?? "상담을 종료하지 못했습니다. 다시 시도해주세요.");
+    } catch {
+      setError("서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.");
+    }
+    setEnding(false);
+  }
+
   function handleSubmit(e) {
     e.preventDefault();
     send(input);
@@ -220,10 +266,23 @@ function ChatRoomContent({ chatId }) {
               </span>
             </div>
           </div>
-          <button type="button" className="btn btn-outline-primary btn-sm" onClick={connectAgent} disabled={connecting}>
-            <Icon name="user" size={16} />
-            <span>{connecting ? "연결 요청 중..." : "상담원 연결"}</span>
-          </button>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button type="button" className="btn btn-outline-primary btn-sm" onClick={connectAgent} disabled={connecting}>
+              <Icon name="user" size={16} />
+              <span>{connecting ? "연결 요청 중..." : "상담원 연결"}</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                setError(null);
+                setAskingEnd(true);
+              }}
+              disabled={connecting}
+            >
+              상담 종료
+            </button>
+          </div>
         </div>
 
         <div className="chat-body" aria-live="polite">
@@ -288,7 +347,7 @@ function ChatRoomContent({ chatId }) {
         </div>
 
         <div className="chat-foot">
-          {error && (
+          {error && !askingEnd && (
             <p role="alert" className="small" style={{ color: "var(--danger)", marginBottom: 8 }}>
               {error}
             </p>
@@ -313,6 +372,16 @@ function ChatRoomContent({ chatId }) {
           </form>
         </div>
       </div>
+
+      {askingEnd && (
+        <EndChatDialog
+          busy={ending || connecting}
+          error={error}
+          onAnswer={endChat}
+          onConnectAgent={connectAgent}
+          onClose={closeEndDialog}
+        />
+      )}
     </div>
   );
 }
