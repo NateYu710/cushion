@@ -60,8 +60,12 @@ export function requestHandoff(chatId) {
 }
 
 // CUS-04 고객 상담 종료 (AI 응대·대기 중)
-export function cancelChat(chatId) {
-  return request(`/api/chats/${chatId}/cancel`, { method: "PATCH" });
+// resolved: AI 상담을 끝낼 때 「궁금한 점이 해결됐나요?」의 대답 (true, false). 대기 취소는 보내지 않는다
+export function cancelChat(chatId, resolved) {
+  return request(`/api/chats/${chatId}/cancel`, {
+    method: "PATCH",
+    body: resolved === undefined ? undefined : { resolved },
+  });
 }
 
 // API-003 상담 상세 (상태 확인용)

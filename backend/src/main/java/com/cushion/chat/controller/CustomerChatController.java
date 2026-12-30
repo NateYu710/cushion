@@ -1,5 +1,6 @@
 package com.cushion.chat.controller;
 
+import com.cushion.chat.dto.CancelRequestDTO;
 import com.cushion.chat.dto.CancelResponseDTO;
 import com.cushion.chat.dto.ChatStartResponseDTO;
 import com.cushion.chat.dto.HandoffResponseDTO;
@@ -14,6 +15,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -55,9 +57,11 @@ public class CustomerChatController {
     @PatchMapping("/{chatId}/cancel")
     public ResponseEntity<ApiResponse<CancelResponseDTO>> cancel(
         @PathVariable long chatId,
+        @RequestBody(required = false) CancelRequestDTO request,
         @AuthenticationPrincipal Long customerId) {
 
-        CancelResponseDTO response = customerChatService.cancel(chatId, requireLogin(customerId));
+        Boolean resolved = request == null ? null : request.resolved();
+        CancelResponseDTO response = customerChatService.cancel(chatId, requireLogin(customerId), resolved);
         return ResponseEntity.ok(ApiResponse.success(response, "상담이 종료되었습니다."));
     }
 

@@ -7,6 +7,7 @@ import com.cushion.chat.dto.OpenChatDTO;
 import com.cushion.chat.dto.SanctionNoticeDTO;
 import com.cushion.chat.entity.CloseReason;
 import com.cushion.chat.entity.Consultation;
+import com.cushion.chat.entity.ConsultationResult;
 import com.cushion.chat.entity.ConsultationStatus;
 import com.cushion.chat.repository.ConsultationRepository;
 import com.cushion.chat.repository.CustomerConsultationRepository;
@@ -116,10 +117,12 @@ public class CustomerChatService {
     }
 
     // CUS-04 고객 상담 종료 (AI 응대·대기 중)
+    // resolved: "궁금한 점이 해결됐나요?"에 대한 대답. AI 상담에서만 받는다. 대기 취소이거나 대답이 없으면 null
     @Transactional
-    public CancelResponseDTO cancel(long chatId, long customerId) {
-        // 락 없이 조회한다. 상태 변경은 아래 조건부 UPDATE 가 DB 에서 한 번에 처리한다.
-        Consultation consultation = consultationRepository.findById(chatId)
+    public CancelResponseDTO cancel(long chatId, long customerId, Boolean resolved) {
+        // 잠금은 이 트랜잭션의 첫 조회여야 한다. 종료 사유와 대답이 지금 상태로 정해지므로,
+        // 상담원 연결(CUS-03)·수락(API-002)·다른 종료 요청이 끝난 뒤의 상태를 봐야 한다.
+        Consultation consultation = consultationRepository.findWithLockByConsultationId(chatId)
             .orElseThrow(() -> new BusinessException(ErrorCode.CHAT_NOT_FOUND));
 
         // 본인 상담이 아니면 예외 처리
@@ -133,6 +136,11 @@ public class CustomerChatService {
             return new CancelResponseDTO(chatId, consultation.getStatus(), consultation.getCloseReason(), consultation.getClosedAt());
         }
 
+        // 대답은 AI 상담에 대한 것이다. 그사이 상담원 연결이 먼저 됐으면 끝내지 않고 대기 화면으로 보낸다
+        if (resolved != null && ConsultationStatus.QUEUED.equals(consultation.getStatus())) {
+            throw new BusinessException(ErrorCode.CHAT_NOT_IN_BOT);
+        }
+
         // 종료 사유 정하기
         String closeReason = switch (consultation.getStatus()) {
             case ConsultationStatus.AI_CHAT -> CloseReason.NORMAL;        // AI 상담 중 종료
@@ -140,9 +148,14 @@ public class CustomerChatService {
             default -> throw new BusinessException(ErrorCode.CHAT_ALREADY_ACTIVE);
         };
 
+        String result = null;
+        if (resolved != null) {
+            result = resolved ? ConsultationResult.RESOLVED : ConsultationResult.UNRESOLVED;
+        }
+
         LocalDateTime now = LocalDateTime.now();
-        int updated = customerConsultationRepository.closeByCustomer(chatId, closeReason, now);
-        // 0 이면 조회 후 UPDATE 전에 상담원이 수락한 것 (체크리스트 E5)
+        int updated = customerConsultationRepository.closeByCustomer(chatId, closeReason, result, now);
+        // 0 이면 그사이 상담원이 수락한 것 (체크리스트 E5). 행을 잠갔으므로 보통은 생기지 않는다
         if (updated == 0) {
             throw new BusinessException(ErrorCode.CHAT_ALREADY_ACTIVE);
         }

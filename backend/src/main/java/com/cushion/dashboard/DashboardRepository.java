@@ -30,17 +30,27 @@ public interface DashboardRepository extends Repository<Consultation, Long> {
     DashboardRows.CardRow cards(@Param("from") LocalDateTime from,
                                 @Param("to") LocalDateTime to,
                                 @Param("now") LocalDateTime now);
-    // 종료 유형 (기준: 종료 시각). AI 단독 해결률도 여기서 계산한다
+    // 종료 유형과 챗봇 해결률 (기준: 종료 시각)
+    // chatbotAnsweredCount 는 챗봇 답을 한 번이라도 받은 상담(상담원에게 넘어간 상담도 포함),
+    // chatbotResolvedCount 는 그중 상담원 연결 없이 끝났고 고객이 해결됐다고 답한 상담이다.
+    // 챗봇 답은 근거(faq_id 또는 source_doc)가 적힌 AI 메시지다. 인사말과 안내 문구에는 근거가 없다
     @Query(value = """
             select count(*) as totalClosedCount,
                    sum(case when status = 'CLOSED' and queued_at is null then 1 else 0 end) as aiClosedCount,
+                   sum(case when chatbot_answered then 1 else 0 end) as chatbotAnsweredCount,
+                   sum(case when chatbot_answered and status = 'CLOSED' and queued_at is null
+                             and result = 'RESOLVED' then 1 else 0 end) as chatbotResolvedCount,
                    sum(case when status = 'CLOSED' and accepted_at is not null then 1 else 0 end) as agentClosedCount,
                    sum(case when status = 'CLOSED' and queued_at is not null and accepted_at is null
                             then 1 else 0 end) as queueCanceledCount,
                    sum(case when status = 'TERMINATED' then 1 else 0 end) as terminatedCount
-            from consultation
-            where status in ('CLOSED', 'TERMINATED')
-              and closed_at >= :from and closed_at < :to
+            from (select c.status, c.queued_at, c.accepted_at, c.result,
+                         exists (select 1 from message m
+                                  where m.consultation_id = c.consultation_id and m.sender_type = 'AI'
+                                    and (m.faq_id is not null or m.source_doc is not null)) as chatbot_answered
+                  from consultation c
+                  where c.status in ('CLOSED', 'TERMINATED')
+                    and c.closed_at >= :from and c.closed_at < :to) closed
             """, nativeQuery = true)
     DashboardRows.CloseTypeRow closeTypes(@Param("from") LocalDateTime from,
                                           @Param("to") LocalDateTime to);

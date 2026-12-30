@@ -2,6 +2,7 @@ package com.cushion.history.summary;
 
 import com.cushion.chat.entity.CloseReason;
 import com.cushion.chat.entity.ClosedBy;
+import com.cushion.chat.entity.ConsultationResult;
 import com.cushion.chat.entity.ConsultationStatus;
 import org.springframework.stereotype.Component;
 
@@ -106,16 +107,17 @@ public class ConsultationSummaryGenerator {
 
     private String result(SummarySource source) {
         if (ConsultationStatus.TERMINATED.equals(source.status())) {
-            return "TERMINATED";
+            return ConsultationResult.TERMINATED;
         }
         if (CloseReason.QUEUE_CANCEL.equals(source.closeReason())) {
-            return "UNRESOLVED";
+            return ConsultationResult.UNRESOLVED;
         }
         if (source.acceptedAt() == null) {
-            // AI 단독 종료: 상담 중 FAQ 가 매칭됐으면(faq_id 있음) 해결로 본다.
-            return source.hasFaqMatch() ? "RESOLVED" : "UNRESOLVED";
+            // AI 단독 종료: 고객의 대답을 그대로 둔다. 대답이 없으면 해결로 보지 않는다.
+            return ConsultationResult.RESOLVED.equals(source.customerAnswer())
+                ? ConsultationResult.RESOLVED : ConsultationResult.UNRESOLVED;
         }
-        return "RESOLVED";
+        return ConsultationResult.RESOLVED;
     }
 
     private boolean hasText(String value) {

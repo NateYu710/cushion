@@ -57,7 +57,8 @@ public class DashboardService {
 
         return new DashboardResponseDTO(
             new Period(type, fromDate, today),
-            toCards(repository.cards(from, to, now), aiClosed, totalClosed),
+            toCards(repository.cards(from, to, now),
+                rate(toLong(close.getChatbotResolvedCount()), toLong(close.getChatbotAnsweredCount()))),
             toDailyTrend(fromDate, days, repository.dailyConsultations(from, to), repository.dailyAbuse(from, to)),
             new CloseTypes(
                 totalClosed,
@@ -70,10 +71,10 @@ public class DashboardService {
         );
     }
 
-    private Cards toCards(CardRow row, long aiClosed, long totalClosed) {
+    private Cards toCards(CardRow row, Double chatbotResolvedRate) {
         return new Cards(
             toLong(row.getTotalConsultationCount()),
-            rate(aiClosed, totalClosed),
+            chatbotResolvedRate,
             toLong(row.getAbuseDetectedCount()),
             toLong(row.getAutoTerminatedCount()),
             toLong(row.getNewSanctionCount()),

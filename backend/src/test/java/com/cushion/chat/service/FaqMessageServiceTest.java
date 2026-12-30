@@ -61,7 +61,7 @@ class FaqMessageServiceTest {
     }
 
     @Test
-    @DisplayName("고객 질문과 AI 답 두 줄을 저장하고, 답에만 faq_id 를 적는다")
+    @DisplayName("고객 질문과 AI 답 두 줄을 저장하고, 두 줄에 faq_id 를 적는다")
     void sendSavesQuestionAndAnswer() {
         FaqMessageResponseDTO response = service.send(CHAT_ID, CUSTOMER_ID, 5L);
 
@@ -70,7 +70,7 @@ class FaqMessageServiceTest {
         List<Message> messages = saved.getAllValues();
         assertThat(messages).extracting(Message::getSenderType).containsExactly("CUSTOMER", "AI");
         assertThat(messages).extracting(Message::getSenderId).containsExactly(CUSTOMER_ID, null);
-        assertThat(messages).extracting(Message::getFaqId).containsExactly(null, 5L);
+        assertThat(messages).extracting(Message::getFaqId).containsExactly(5L, 5L);
         assertThat(response.customerMessage().content()).isEqualTo("요금은 언제 빠져나가요?");
         assertThat(response.botMessage().content()).isEqualTo("다음 달 25일에 빠져나가요.");
         assertThat(response.faqId()).isEqualTo(5L);

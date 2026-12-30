@@ -137,7 +137,7 @@ D-06에서 정한 목록이다. 기준은 코드의 `ErrorCode`다. 도메인 �
 | SenderType | `CUSTOMER`, `AGENT`, `AI`, `SYSTEM` (D-05) | message |
 | AbuseStatus | `NORMAL`, `ABUSIVE` | message.abuse_status |
 | WarningType | `AUTO`, `MANUAL` | warning.warning_type |
-| SummaryResult | `RESOLVED`, `UNRESOLVED`, `TERMINATED` | consultation.result (INT-01) |
+| SummaryResult | `RESOLVED`, `UNRESOLVED`, `TERMINATED` | consultation.result. AI 상담은 종료할 때 고객의 대답(CUS-04), 나머지는 요약(INT-01)이 정한다 |
 
 ### 제재
 
@@ -178,6 +178,7 @@ D-06에서 정한 목록이다. 기준은 코드의 `ErrorCode`다. 도메인 �
 
 - 이벤트는 상태 변경 트랜잭션 안에서 발행한다. 종료가 롤백되면 후속 처리도 실행되지 않는다.
 - 폭언 종료(MOD-03, MOD-07)의 위반 기록·이용정지(MOD-04)는 이벤트가 아니라 종료 트랜잭션 안에서 `SanctionService.recordViolationAndSuspend()`를 직접 호출한다. 종료·위반·정지가 같이 성공하거나 같이 롤백되고, 종료 알림에 정지 기간을 담을 수 있다. (D-09)
+- 요약은 고객이 답한 result를 바꾸지 않는다. 요약이 실패해도 대답은 남는다.
 - 같은 이벤트를 두 번 받아도 결과가 같아야 한다. (이미 요약이 있으면 건너뜀) MOD-04도 같은 상담으로 다시 호출되면 기존 결과를 돌려준다.
 
 ## WebSocket

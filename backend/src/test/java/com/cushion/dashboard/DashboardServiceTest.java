@@ -41,7 +41,7 @@ class DashboardServiceTest {
         repository = mock(DashboardRepository.class);
         service = new DashboardService(repository);
         when(repository.cards(any(), any(), any())).thenReturn(cards(0, 0, 0, 0, 0));
-        when(repository.closeTypes(any(), any())).thenReturn(closeTypes(0, null, null, null, null));
+        when(repository.closeTypes(any(), any())).thenReturn(closeTypes(0, null, null, null, null, null, null));
         when(repository.dailyConsultations(any(), any())).thenReturn(List.of());
         when(repository.dailyAbuse(any(), any())).thenReturn(List.of());
         when(repository.recentSanctions()).thenReturn(List.of());
@@ -89,14 +89,15 @@ class DashboardServiceTest {
     }
 
     @Test
-    @DisplayName("비율: 소수점 한 자리, AI 단독 해결률 = AI 종료 ÷ 전체 종료")
+    @DisplayName("비율: 소수점 한 자리. 챗봇 해결률은 챗봇 답을 받은 상담으로, 종료 유형은 전체 종료 상담으로 나눈다")
     void rates() {
         when(repository.closeTypes(any(), any())).thenReturn(closeTypes(11,
-                new BigDecimal("3"), new BigDecimal("2"), new BigDecimal("1"), new BigDecimal("5")));
+                new BigDecimal("3"), new BigDecimal("6"), new BigDecimal("2"),
+                new BigDecimal("2"), new BigDecimal("1"), new BigDecimal("5")));
 
         DashboardResponseDTO result = service.getDashboard("30D", TODAY, NOW);
 
-        assertThat(result.cards().aiOnlyResolvedRate()).isEqualTo(27.3);
+        assertThat(result.cards().chatbotResolvedRate()).isEqualTo(33.3);
         assertThat(result.closeTypes().aiClosed().rate()).isEqualTo(27.3);
         assertThat(result.closeTypes().agentClosed().rate()).isEqualTo(18.2);
         assertThat(result.closeTypes().queueCanceled().rate()).isEqualTo(9.1);
@@ -109,10 +110,21 @@ class DashboardServiceTest {
     void noDataRateIsNull() {
         DashboardResponseDTO result = service.getDashboard(null, TODAY, NOW);
 
-        assertThat(result.cards().aiOnlyResolvedRate()).isNull();
+        assertThat(result.cards().chatbotResolvedRate()).isNull();
         assertThat(result.closeTypes().totalClosedCount()).isZero();
         assertThat(result.closeTypes().terminated().count()).isZero();
         assertThat(result.closeTypes().terminated().rate()).isNull();
+    }
+
+    @Test
+    @DisplayName("종료 상담은 있지만 챗봇 답을 받은 상담이 없으면 챗봇 해결률은 0 이 아니라 null")
+    void noChatbotAnswerRateIsNull() {
+        when(repository.closeTypes(any(), any())).thenReturn(closeTypes(2, 1, 0, 0, 1, 0, 0));
+
+        DashboardResponseDTO result = service.getDashboard(null, TODAY, NOW);
+
+        assertThat(result.cards().chatbotResolvedRate()).isNull();
+        assertThat(result.closeTypes().aiClosed().rate()).isEqualTo(50.0);
     }
 
     @Test
@@ -143,10 +155,13 @@ class DashboardServiceTest {
     }
 
     // sum() 은 대상이 없으면 null 이 오므로 null 도 넣어 본다
-    private static CloseTypeRow closeTypes(long total, Number ai, Number agent, Number canceled, Number terminated) {
+    private static CloseTypeRow closeTypes(long total, Number ai, Number answered, Number resolved,
+                                           Number agent, Number canceled, Number terminated) {
         return new CloseTypeRow() {
             public Number getTotalClosedCount() { return total; }
             public Number getAiClosedCount() { return ai; }
+            public Number getChatbotAnsweredCount() { return answered; }
+            public Number getChatbotResolvedCount() { return resolved; }
             public Number getAgentClosedCount() { return agent; }
             public Number getQueueCanceledCount() { return canceled; }
             public Number getTerminatedCount() { return terminated; }

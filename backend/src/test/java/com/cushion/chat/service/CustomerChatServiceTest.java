@@ -20,6 +20,8 @@ import com.cushion.sanction.repository.SanctionPolicyRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDateTime;
@@ -269,14 +271,9 @@ class CustomerChatServiceTest {
 
     // ===== CUS-04 cancel =====
 
-    // cancel()은 락 없이 findById 로 조회한다
-    private void givenConsultationForCancel(Consultation consultation) {
-        when(consultationRepository.findById(CHAT_ID)).thenReturn(Optional.of(consultation));
-    }
-
     // 조건부 UPDATE 가 바꾼 행 수 (1: 성공, 0: 그 사이 상태가 바뀜)
     private void givenCloseResult(int updatedRows) {
-        when(customerConsultationRepository.closeByCustomer(eq(CHAT_ID), any(), any()))
+        when(customerConsultationRepository.closeByCustomer(eq(CHAT_ID), any(), any(), any()))
             .thenReturn(updatedRows);
     }
 
@@ -284,11 +281,11 @@ class CustomerChatServiceTest {
     @DisplayName("AI 상담 중이면 NORMAL 사유로 종료하고 종료 이벤트를 발행한다")
     void cancelWhenAiChat() {
         // 준비
-        givenConsultationForCancel(Consultation.start(CUSTOMER_ID, 1L));
+        givenConsultation(Consultation.start(CUSTOMER_ID, 1L));
         givenCloseResult(1);
 
         // 실행
-        CancelResponseDTO response = customerChatService.cancel(CHAT_ID, CUSTOMER_ID);
+        CancelResponseDTO response = customerChatService.cancel(CHAT_ID, CUSTOMER_ID, null);
 
         // 확인
         assertThat(response.status()).isEqualTo(ConsultationStatus.CLOSED);
@@ -303,11 +300,11 @@ class CustomerChatServiceTest {
         // 준비
         Consultation consultation = Consultation.start(CUSTOMER_ID, 1L);
         consultation.handoff();
-        givenConsultationForCancel(consultation);
+        givenConsultation(consultation);
         givenCloseResult(1);
 
         // 실행
-        CancelResponseDTO response = customerChatService.cancel(CHAT_ID, CUSTOMER_ID);
+        CancelResponseDTO response = customerChatService.cancel(CHAT_ID, CUSTOMER_ID, null);
 
         // 확인
         assertThat(response.status()).isEqualTo(ConsultationStatus.CLOSED);
@@ -321,15 +318,15 @@ class CustomerChatServiceTest {
         // 준비
         Consultation consultation = Consultation.start(CUSTOMER_ID, 1L);
         consultation.close(ClosedBy.CUSTOMER, CloseReason.NORMAL);
-        givenConsultationForCancel(consultation);
+        givenConsultation(consultation);
 
         // 실행
-        CancelResponseDTO response = customerChatService.cancel(CHAT_ID, CUSTOMER_ID);
+        CancelResponseDTO response = customerChatService.cancel(CHAT_ID, CUSTOMER_ID, null);
 
         // 확인
         assertThat(response.status()).isEqualTo(ConsultationStatus.CLOSED);
         assertThat(response.closeReason()).isEqualTo(CloseReason.NORMAL);
-        verify(customerConsultationRepository, never()).closeByCustomer(anyLong(), any(), any());
+        verify(customerConsultationRepository, never()).closeByCustomer(anyLong(), any(), any(), any());
         verify(eventPublisher, never()).publishEvent(any());
     }
 
@@ -340,10 +337,10 @@ class CustomerChatServiceTest {
         Consultation consultation = Consultation.start(CUSTOMER_ID, 1L);
         consultation.handoff();
         consultation.accept(10L);
-        givenConsultationForCancel(consultation);
+        givenConsultation(consultation);
 
         // 실행 + 확인
-        assertThatThrownBy(() -> customerChatService.cancel(CHAT_ID, CUSTOMER_ID))
+        assertThatThrownBy(() -> customerChatService.cancel(CHAT_ID, CUSTOMER_ID, null))
             .isInstanceOf(BusinessException.class)
             .extracting("errorCode")
             .isEqualTo(ErrorCode.CHAT_ALREADY_ACTIVE);
@@ -356,11 +353,11 @@ class CustomerChatServiceTest {
         // 준비: 조회 시점엔 QUEUED 였지만 UPDATE 시점엔 이미 수락돼 0행이 바뀜
         Consultation consultation = Consultation.start(CUSTOMER_ID, 1L);
         consultation.handoff();
-        givenConsultationForCancel(consultation);
+        givenConsultation(consultation);
         givenCloseResult(0);
 
         // 실행 + 확인
-        assertThatThrownBy(() -> customerChatService.cancel(CHAT_ID, CUSTOMER_ID))
+        assertThatThrownBy(() -> customerChatService.cancel(CHAT_ID, CUSTOMER_ID, null))
             .isInstanceOf(BusinessException.class)
             .extracting("errorCode")
             .isEqualTo(ErrorCode.CHAT_ALREADY_ACTIVE);
@@ -371,13 +368,51 @@ class CustomerChatServiceTest {
     @DisplayName("다른 고객의 상담이면 CHAT_ACCESS_DENIED")
     void cancelWhenNotOwner() {
         // 준비: 주인은 999번 고객
-        givenConsultationForCancel(Consultation.start(999L, 1L));
+        givenConsultation(Consultation.start(999L, 1L));
 
         // 실행 + 확인: 100번이 요청
-        assertThatThrownBy(() -> customerChatService.cancel(CHAT_ID, CUSTOMER_ID))
+        assertThatThrownBy(() -> customerChatService.cancel(CHAT_ID, CUSTOMER_ID, null))
             .isInstanceOf(BusinessException.class)
             .extracting("errorCode")
             .isEqualTo(ErrorCode.CHAT_ACCESS_DENIED);
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true, RESOLVED", "false, UNRESOLVED"})
+    @DisplayName("AI 상담을 끝내며 한 대답을 종료와 함께 저장한다")
+    void cancelSavesAnswer(boolean resolved, String expected) {
+        givenConsultation(Consultation.start(CUSTOMER_ID, 1L));
+        givenCloseResult(1);
+
+        customerChatService.cancel(CHAT_ID, CUSTOMER_ID, resolved);
+
+        verify(customerConsultationRepository)
+            .closeByCustomer(eq(CHAT_ID), eq(CloseReason.NORMAL), eq(expected), any());
+    }
+
+    @Test
+    @DisplayName("대답이 없으면 결과를 비워 둔다")
+    void cancelWithoutAnswer() {
+        givenConsultation(Consultation.start(CUSTOMER_ID, 1L));
+        givenCloseResult(1);
+
+        customerChatService.cancel(CHAT_ID, CUSTOMER_ID, null);
+
+        verify(customerConsultationRepository).closeByCustomer(eq(CHAT_ID), eq(CloseReason.NORMAL), eq(null), any());
+    }
+
+    @Test
+    @DisplayName("상담원 연결이 먼저 됐으면 AI 상담에 대한 대답으로 끝내지 않는다")
+    void cancelWithAnswerWhenQueued() {
+        Consultation consultation = Consultation.start(CUSTOMER_ID, 1L);
+        consultation.handoff();
+        givenConsultation(consultation);
+
+        assertThatThrownBy(() -> customerChatService.cancel(CHAT_ID, CUSTOMER_ID, true))
+            .extracting("errorCode")
+            .isEqualTo(ErrorCode.CHAT_NOT_IN_BOT);
+        verify(customerConsultationRepository, never()).closeByCustomer(anyLong(), any(), any(), any());
         verify(eventPublisher, never()).publishEvent(any());
     }
 }
