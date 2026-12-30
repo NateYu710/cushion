@@ -49,7 +49,7 @@ enum·URL 규칙·응답 형식·errorCode·WebSocket 이벤트 같은 공통 �
 | [CUS-01](customer-chat.md#cus-01-상담-시작) | 상담 | POST | `/api/chats` | 상담 시작 | 필요 (CUSTOMER) | 작성완료 | 심소민 | 정지 고객 차단 포함 |
 | [CUS-02](customer-chat.md#cus-02-ai-상담-메시지-전송응답) | AI 상담 | POST | `/api/chats/{chatId}/bot-messages` | AI 상담 메시지 전송·응답 | 필요 (CUSTOMER) | 작성완료 | 심소민 | AI 실패 시 FAQ 대체 (예정: 상담원 연결 제안) |
 | [CUS-03](customer-chat.md#cus-03-상담원-연결-요청) | AI 상담 | PATCH | `/api/chats/{chatId}/handoff` | 상담원 연결 요청 | 필요 (CUSTOMER) | 작성완료 | 심소민 | AI_CHAT → QUEUED |
-| [CUS-04](customer-chat.md#cus-04-고객-상담-종료-ai-응대대기-중) | 상담 | PATCH | `/api/chats/{chatId}/cancel` | 고객 상담 종료 (AI 응대·대기 중) | 필요 (CUSTOMER) | 작성완료 | 심소민 | ConsultationClosedEvent 발행 |
+| [CUS-04](customer-chat.md#cus-04-고객-상담-종료-ai-응대대기-중) | 상담 | PATCH | `/api/chats/{chatId}/cancel` | 고객 상담 종료 (AI 응대·대기 중) | 필요 (CUSTOMER) | 작성완료 | 심소민 | 해결 여부 대답을 함께 저장. ConsultationClosedEvent 발행 |
 | [CUS-05](customer-chat.md#cus-05-ai-목업-모드-변경) | AI 상담 | PATCH | `/api/dev/ai-mock-mode` | AI 목업 모드 변경 | 필요 (ADMIN) | 미구현 | 심소민 | should. 실제 AI를 붙이면 만들지 않음 |
 | [CUS-06](customer-chat.md#cus-06-faq-목록-조회-고객용) | AI 상담 | GET | `/api/faqs` | FAQ 목록 조회 (고객용) | 필요 (CUSTOMER) | 작성완료 | - | 두 단계 버튼에 쓴다 |
 | [CUS-07](customer-chat.md#cus-07-고른-faq를-상담에-남기기) | AI 상담 | POST | `/api/chats/{chatId}/faq-messages` | 고른 FAQ를 상담에 남기기 | 필요 (CUSTOMER) | 작성완료 | - | AI를 부르지 않음 |

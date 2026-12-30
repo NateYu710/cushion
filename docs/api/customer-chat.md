@@ -7,7 +7,7 @@
 | CUS-01 | POST | `/api/chats` | 상담 시작 | 상담 | 필요 (CUSTOMER) | 작성완료 | 심소민 | 정지 고객 차단 포함 |
 | CUS-02 | POST | `/api/chats/{chatId}/bot-messages` | AI 상담 메시지 전송·응답 | AI 상담 | 필요 (CUSTOMER) | 작성완료 | 심소민 | AI 실패 시 FAQ 대체 (예정: 상담원 연결 제안) |
 | CUS-03 | PATCH | `/api/chats/{chatId}/handoff` | 상담원 연결 요청 | AI 상담 | 필요 (CUSTOMER) | 작성완료 | 심소민 | AI_CHAT → QUEUED |
-| CUS-04 | PATCH | `/api/chats/{chatId}/cancel` | 고객 상담 종료 (AI 응대·대기 중) | 상담 | 필요 (CUSTOMER) | 작성완료 | 심소민 | ConsultationClosedEvent 발행 |
+| CUS-04 | PATCH | `/api/chats/{chatId}/cancel` | 고객 상담 종료 (AI 응대·대기 중) | 상담 | 필요 (CUSTOMER) | 작성완료 | 심소민 | 해결 여부 대답을 함께 저장. ConsultationClosedEvent 발행 |
 | CUS-05 | PATCH | `/api/dev/ai-mock-mode` | AI 목업 모드 변경 | AI 상담 | 필요 (ADMIN) | 미구현 | 심소민 | should. 실제 AI를 붙이면 만들지 않음 |
 | CUS-06 | GET | `/api/faqs` | FAQ 목록 조회 (고객용) | AI 상담 | 필요 (CUSTOMER) | 작성완료 | - | 두 단계 버튼에 쓴다 |
 | CUS-07 | POST | `/api/chats/{chatId}/faq-messages` | 고른 FAQ를 상담에 남기기 | AI 상담 | 필요 (CUSTOMER) | 작성완료 | - | AI를 부르지 않음 |
@@ -267,11 +267,19 @@ Request Body 없음.
 | URL | /api/chats/{chatId}/cancel |
 | 사용 화면 | SCR-005 Mock AI 상담 (상담 종료 버튼), SCR-006 연결 대기 (대기 취소 버튼) |
 | 인증 필요 | 예 (CUSTOMER, 본인 상담만) |
-| 설명 | 상담원 연결 전 상담(AI_CHAT·QUEUED)을 고객이 끝낸다. 종료 사유를 기록하고 같은 트랜잭션에서 ConsultationClosedEvent를 발행한다. 상담원 연결 후(IN_PROGRESS) 종료는 API-006이 맡는다. (REQ-013, INT-01 연계) |
+| 설명 | 상담원 연결 전 상담(AI_CHAT·QUEUED)을 고객이 끝낸다. 종료 사유와, AI 상담이면 해결됐는지에 대한 고객의 대답을 기록하고 같은 트랜잭션에서 ConsultationClosedEvent를 발행한다. 상담원 연결 후(IN_PROGRESS) 종료는 API-006이 맡는다. (REQ-013, INT-01 연계) |
 
 ### 요청
 
-Request Body 없음.
+Request Body는 선택이다. 대기 취소는 보내지 않는다.
+
+```json
+{ "resolved": true }
+```
+
+| 필드 | 타입 | 필수 | 규칙 |
+| --- | --- | --- | --- |
+| resolved | Boolean | X | AI 상담 화면의 "궁금한 점이 해결됐나요?"에 대한 대답. 「해결됐어요」는 true, 「아직이에요」는 false |
 
 ### 응답
 
@@ -292,22 +300,21 @@ Request Body 없음.
 
 ### 처리 순서
 
-| 현재 상태 | status | close_reason | closed_by | 이벤트 |
-| --- | --- | --- | --- | --- |
-| AI_CHAT | CLOSED | NORMAL | CUSTOMER | 발행 |
-| QUEUED | CLOSED | QUEUE_CANCEL | CUSTOMER | 발행 |
-| CLOSED·TERMINATED | 바꾸지 않음 | - | - | 발행 안 함, 현재 상태로 200 |
-| IN_PROGRESS | 바꾸지 않음 | - | - | 409 |
+1. 상담 행을 잠그고 본인 상담인지 확인한다.
+2. 아래 표대로 끝낸다. 상태, 종료 사유, 대답을 한 번의 UPDATE로 저장한다.
+3. 같은 트랜잭션에서 이벤트를 발행한다. 요약(INT-01)은 커밋한 뒤에 만든다.
 
-```java
-// 상태 조건을 걸고 수정해 상담원 수락과 동시에 들어와도 한쪽만 성공한다
-int updated = consultationRepository.closeIfNotConnected(
-        chatId, closeReason, ClosedBy.CUSTOMER, now);  // WHERE status IN ('AI_CHAT','QUEUED')
-if (updated == 0) {
-    throw new ChatAlreadyActiveException();
-}
-publisher.publishEvent(new ConsultationClosedEvent(chatId));
-```
+| 현재 상태 | resolved | status | close_reason | result | 이벤트 |
+| --- | --- | --- | --- | --- | --- |
+| AI_CHAT | true | CLOSED | NORMAL | RESOLVED | 발행 |
+| AI_CHAT | false | CLOSED | NORMAL | UNRESOLVED | 발행 |
+| AI_CHAT | 없음 | CLOSED | NORMAL | 비워 둠. 요약이 UNRESOLVED로 채운다 | 발행 |
+| QUEUED | 없음 | CLOSED | QUEUE_CANCEL | 비워 둠. 요약이 UNRESOLVED로 채운다 | 발행 |
+| QUEUED | 있음 | 바꾸지 않음 | - | - | 409 |
+| CLOSED·TERMINATED | 상관없음 | 바꾸지 않음 | - | 먼저 저장한 값 그대로 | 발행 안 함, 현재 상태로 200 |
+| IN_PROGRESS | 상관없음 | 바꾸지 않음 | - | - | 409 |
+
+closed_by는 모두 CUSTOMER다.
 
 ### 예외 상황
 
@@ -315,15 +322,21 @@ publisher.publishEvent(new ConsultationClosedEvent(chatId));
 | --- | --- | --- | --- |
 | 다른 고객의 상담 | 403 | CHAT_ACCESS_DENIED | 접근 거부 |
 | 없는 상담 | 404 | CHAT_NOT_FOUND | 고객 메인으로 이동 |
+| resolved가 true, false가 아님 | 400 | INVALID_INPUT | 종료하지 않음 |
+| 대답을 보냈는데 이미 QUEUED (다른 탭에서 상담원 연결) | 409 | CHAT_NOT_IN_BOT | 연결 대기 화면으로 이동 |
 | 취소 직전에 상담원이 수락함 | 409 | CHAT_ALREADY_ACTIVE | "상담원이 연결되었습니다" 안내 후 SCR-007로 이동 |
 | 이미 종료됨 | 200 | - | 이벤트는 다시 보내지 않고 종료 결과 화면으로 이동 |
 
 ### 설계 이유
 
 - 별도 API로 둔다. INT-01이 종료 처리 담당을 심소민·정혜영·한수민으로 나눴고, QUEUE_CANCEL은 대기 화면(SCR-006)에서만 생긴다. API-006에 넣으면 상담원 권한 검사와 고객 대기 취소 규칙이 한 메서드에 섞인다.
-- 상태 조건을 걸고 수정한다. 대기 취소와 상담원 수락(API-002)이 동시에 오면, 확인 후 저장하는 방식은 두 요청 모두 통과시킬 수 있다. 그러면 상담원은 이미 종료된 상담에 들어간다. 조건부 수정은 먼저 커밋된 하나만 성공시킨다. 수락 쪽 "먼저 처리된 1명만 성공" 규칙과 같다.
+- 상담 행을 잠근 뒤 상태 조건을 걸고 수정한다. 대기 취소와 상담원 수락(API-002)이 동시에 오면, 잠그지 않고 확인 후 저장하는 방식은 두 요청 모두 통과시킬 수 있다. 그러면 상담원은 이미 종료된 상담에 들어간다. 잠금과 조건부 수정은 먼저 커밋된 하나만 성공시킨다. 종료 사유와 대답이 옛 상태로 정해지는 일도 막는다. 수락 쪽 "먼저 처리된 1명만 성공" 규칙과 같다.
 - 이벤트를 상태 변경 트랜잭션 안에서 발행한다. INT-01이 AFTER_COMMIT으로 받으므로 종료가 롤백되면 요약도 실행되지 않는다.
 - 이미 종료된 상담에 다시 요청하면 200을 주고 이벤트는 다시 보내지 않는다. 연타로 에러를 보여줄 이유가 없고, 요약이 두 번 돌 이유도 없다.
+- 해결 여부는 고객에게 묻는다. FAQ 답을 봤다는 것만으로는 해결됐는지 알 수 없다. 대답이 없으면 해결로 보지 않는다.
+- 대답을 요약이 아니라 종료와 함께 저장한다. 요약은 커밋한 뒤에 따로 만들어서 실패할 수 있다.
+- 대답은 AI 상담에 대한 것이다. 상담원 연결이 먼저 됐으면 409를 줘서 고객이 요청한 연결을 끊지 않는다.
+- 묻는 창을 닫거나 화면을 나가면 아무것도 보내지 않는다. 상담은 AI_CHAT으로 남고 다시 오면 이어진다.
 - 경로를 `close`가 아니라 `cancel`로 했다. `/close`는 API-006이 쓰고 있다.
 
 ---
@@ -500,4 +513,4 @@ publisher.publishEvent(new ConsultationClosedEvent(chatId));
 - 연속 클릭은 화면이 답을 받을 때까지 버튼을 잠가 막는다. 요청이 동시에 와도 상담 행 잠금으로 한 건씩 처리되어 질문과 답이 섞이지 않는다. 같은 FAQ를 다시 보는 것은 막지 않고 본 만큼 남긴다.
 - 폭언은 확인하지 않는다. 고객이 쓴 글이 아니다.
 - 반복 질문 판정(CUS-02)에 넣지 않는다. 버튼으로 본 뒤 같은 내용을 입력해도 AI가 답한다.
-- 해결 여부(INT-01) 규칙은 바꾸지 않았다. `faq_id`가 있으면 해결로 보므로, 버튼 답만 보고 끝낸 상담은 RESOLVED다.
+- FAQ를 본 것만으로 해결로 보지 않는다. 해결 여부는 상담을 끝낼 때 고객의 대답(CUS-04)으로 정한다.

@@ -586,7 +586,7 @@
     "period": { "type": "7D", "from": "2026-11-06", "to": "2026-11-12" },
     "cards": {
       "totalConsultationCount": 120,
-      "aiOnlyResolvedRate": 41.7,
+      "aiOnlyResolvedRate": 30.4,
       "abuseDetectedCount": 18,
       "autoTerminatedCount": 6,
       "newSanctionCount": 6,
@@ -622,12 +622,12 @@
 | 지표 | 기준 시각 | 계산 |
 | --- | --- | --- |
 | 전체 상담 | 상담 created_at | 기간 내 시작된 상담 수(모든 상태) |
-| AI 단독 해결률 | 상담 closed_at | CLOSED이고 queued_at NULL ÷ 기간 내 종료 상담 수 × 100 |
+| AI 단독 해결률 | 상담 closed_at | CLOSED이고 queued_at NULL이고 result = RESOLVED(고객이 해결됐다고 답함) ÷ 기간 내 종료 상담 수 × 100 |
 | 폭언 감지 | ABUSE_LOG created_at | 메시지 기준 건수 |
 | 자동 종료 | 상담 closed_at | TERMINATED이고 closed_by = SYSTEM |
 | 신규 제재 | SANCTION created_at | 기간 내 생긴 이용정지 수 |
 | 현재 이용정지 | 조회 시점 | released_at NULL이고 end_at > 현재인 고객 수(기간 무관) |
-| 종료 유형 | 상담 closed_at | AI 종료: CLOSED·queued_at NULL / 상담원 종료: CLOSED·accepted_at 있음 / 대기 취소: CLOSED·queued_at 있음·accepted_at NULL / 강제 종료: TERMINATED |
+| 종료 유형 | 상담 closed_at | AI 종료: CLOSED·queued_at NULL(해결 여부와 관계없음) / 상담원 종료: CLOSED·accepted_at 있음 / 대기 취소: CLOSED·queued_at 있음·accepted_at NULL / 강제 종료: TERMINATED |
 
 - dailyTrend는 건수가 0인 날도 포함해 TODAY 1개, 7D 7개, 30D 30개를 돌려준다.
 - 비율은 소수점 한 자리다. 분모가 0이면 null이고 화면은 "집계할 데이터가 없습니다."를 표시한다.
