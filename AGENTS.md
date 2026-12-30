@@ -6,6 +6,7 @@ Cushion은 폭언은 가리고 고객의 요청만 상담원에게 전하는 AI 
 
 - **지금 코드는 SafeDesk 상태다.** AI 답변은 목업이고 폭언은 금칙어로만 잡는다. Cushion에서 바뀔 내용은 [docs/ai-design.md](docs/ai-design.md)에 있다.
 - 제품 이름만 Cushion이다. 저장소, 폴더, 패키지(`com.safedesk`), DB(`safedesk`) 이름은 그대로 `safedesk`를 쓴다. 시키지 않았으면 바꾸지 않는다.
+- 쿠션모바일은 Cushion으로 고객 상담을 하는 가상 통신사다. Cushion은 상담 서비스 이름이고, 쿠션모바일은 실제로 없는 회사다.
 
 ## 먼저 읽을 문서
 

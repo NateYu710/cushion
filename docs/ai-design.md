@@ -6,6 +6,8 @@
 
 Cushion은 팀 프로젝트 SafeDesk를 발전시킨 포트폴리오 프로젝트다. **거친 말은 쿠션이 받고, 상담원에겐 요청만** 전한다. 시연은 하지 않고, 전후 비교와 모델별 성능 비교를 결과로 보여준다.
 
+쿠션모바일은 Cushion으로 고객 상담을 하는 가상 통신사다. Cushion은 상담 서비스 이름이고, 쿠션모바일은 실제로 없는 회사다.
+
 ## 한눈에 보기
 
 | 항목 | SafeDesk (지금 코드) | Cushion (예정) |
@@ -48,7 +50,7 @@ Next.js → Spring Boot → FastAPI (포트 8000) → AI API
 | [wiki/abuse/exceptions.md](../wiki/abuse/exceptions.md) | 헷갈리는 말의 판정 | 매번 전체 (CAG) |
 | [wiki/answer/rules.md](../wiki/answer/rules.md) | 답변 규칙 | 매번 전체 (CAG) |
 | FAQ 20개 | MySQL `faq` 테이블. 넣을 원본은 [faq.md](faq.md) | 매번 전체 (CAG) |
-| `wiki/policy/` 6개 | 가상 통신사 "세이프모바일"의 안내 문서 | 매번 전체 (CAG) |
+| `wiki/policy/` 6개 | 가상 통신사 "쿠션모바일"의 안내 문서 | 매번 전체 (CAG) |
 
 ### 왜 모두 CAG인가
 
