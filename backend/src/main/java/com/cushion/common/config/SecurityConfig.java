@@ -63,7 +63,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**", "/api/dev/**").hasRole("ADMIN")
 
                         .requestMatchers("/api/customers/me/**").hasRole("CUSTOMER")
-                        .requestMatchers(HttpMethod.POST, "/api/chats", "/api/chats/*/bot-messages").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.GET, "/api/faqs").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.POST, "/api/chats", "/api/chats/*/bot-messages",
+                                         "/api/chats/*/faq-messages").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.PATCH, "/api/chats/*/handoff", "/api/chats/*/cancel").hasRole("CUSTOMER")
 
                         .requestMatchers("/api/agents/me/**").hasRole("AGENT")

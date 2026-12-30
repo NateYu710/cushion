@@ -123,7 +123,7 @@ public class BotMessageService {
     }
 
     // AI 응대 중(AI_CHAT)이 아니면 상태에 맞는 에러
-    private static void requireBotChat(String status) {
+    static void requireBotChat(String status) {
         switch (status) {
             case ConsultationStatus.AI_CHAT -> { }
             case ConsultationStatus.QUEUED, ConsultationStatus.IN_PROGRESS ->
@@ -146,7 +146,7 @@ public class BotMessageService {
 
     private Long previousFaqId(long chatId, long messageId) {
         return botMessageRepository
-            .findFirstByConsultationIdAndSenderTypeAndMessageIdLessThanOrderByMessageIdDesc(chatId, SENDER_CUSTOMER, messageId)
+            .findPreviousTypedMessage(chatId, messageId)
             .flatMap(previous -> faqMatcher.match(previous.getContent()))
             .map(FaqMatch::faqId)
             .orElse(null);
@@ -177,7 +177,7 @@ public class BotMessageService {
         return reply;
     }
 
-    private static Message newMessage(long chatId, String senderType, Long senderId, String content) {
+    static Message newMessage(long chatId, String senderType, Long senderId, String content) {
         Message message = new Message();
         message.setConsultationId(chatId);
         message.setSenderType(senderType);

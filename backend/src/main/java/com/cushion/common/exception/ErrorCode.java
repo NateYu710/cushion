@@ -31,6 +31,9 @@ public enum ErrorCode {
     RELEASE_REASON_REQUIRED(HttpStatus.BAD_REQUEST, "해제 사유를 입력해주세요."),
     VIOLATION_NOT_FOUND(HttpStatus.NOT_FOUND, "위반 정보를 찾을 수 없습니다."),
 
+    // FAQ
+    FAQ_NOT_FOUND(HttpStatus.NOT_FOUND, "FAQ를 찾을 수 없습니다."),
+
     // 상담
     CHAT_NOT_FOUND(HttpStatus.NOT_FOUND, "상담을 찾을 수 없습니다."),
     CHAT_ACCESS_DENIED(HttpStatus.FORBIDDEN, "접근 권한이 없습니다."),
