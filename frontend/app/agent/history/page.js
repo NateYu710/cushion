@@ -1,7 +1,7 @@
 import { AgentHeader } from "../../_components/Headers";
 import AgentHistoryView from "./AgentHistoryView";
 
-export const metadata = { title: "상담 이력 · SafeDesk 상담원" };
+export const metadata = { title: "상담 이력 · Cushion 상담원" };
 
 export default function AgentHistoryPage() {
   return (

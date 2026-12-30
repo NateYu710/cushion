@@ -61,7 +61,7 @@ export default function LoginPage() {
 
   return (
     <>
-      <title>로그인 · SafeDesk</title>
+      <title>로그인 · Cushion</title>
       <PublicHeader />
       <main className="center-page">
         <form className="auth-card" onSubmit={handleSubmit} noValidate>

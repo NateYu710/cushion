@@ -153,7 +153,7 @@ export default function SignupPage() {
 
   return (
     <>
-      <title>회원가입 · SafeDesk</title>
+      <title>회원가입 · Cushion</title>
       <PublicHeader />
       <main className="center-page">
         <form

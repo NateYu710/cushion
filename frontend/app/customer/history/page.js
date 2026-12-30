@@ -1,7 +1,7 @@
 import { CustomerHeader } from "../../_components/Headers";
 import CustomerHistoryView from "./CustomerHistoryView";
 
-export const metadata = { title: "내 상담 이력 · SafeDesk" };
+export const metadata = { title: "내 상담 이력 · Cushion" };
 
 export default function MyHistoryPage() {
   return (

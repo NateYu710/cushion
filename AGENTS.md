@@ -4,8 +4,8 @@ AI 코딩 도구가 작업할 때마다 읽는 문서다. 여기에는 규칙만
 
 Cushion은 폭언은 가리고 고객의 요청만 상담원에게 전하는 AI 상담 서비스다. 팀 프로젝트 SafeDesk를 발전시키고 있다.
 
-- **지금 코드는 SafeDesk 상태다.** AI 답변은 목업이고 폭언은 금칙어로만 잡는다. Cushion에서 바뀔 내용은 [docs/ai-design.md](docs/ai-design.md)에 있다.
-- 제품 이름만 Cushion이다. 저장소, 폴더, 패키지(`com.safedesk`), DB(`safedesk`) 이름은 그대로 `safedesk`를 쓴다. 시키지 않았으면 바꾸지 않는다.
+- **지금 기능은 SafeDesk 때와 같다.** 이름, DB 테이블, 예시 데이터만 Cushion으로 바꿨다. AI 답변은 목업이고 폭언은 금칙어로만 잡는다. Cushion에서 바뀔 내용은 [docs/ai-design.md](docs/ai-design.md)에 있다.
+- 저장소, 패키지(`com.cushion`), DB(`cushion`) 이름은 모두 `cushion`이다. SafeDesk는 이전 팀 프로젝트를 가리킬 때만 쓴다. 로컬 폴더 이름은 `safedesk`일 수 있다.
 - 쿠션모바일은 Cushion으로 고객 상담을 하는 가상 통신사다. Cushion은 상담 서비스 이름이고, 쿠션모바일은 실제로 없는 회사다.
 
 ## 먼저 읽을 문서
@@ -27,7 +27,7 @@ Cushion은 폭언은 가리고 고객의 요청만 상담원에게 전하는 AI 
 ## 폴더 구조
 
 ```
-backend/src/main/java/com/safedesk/
+backend/src/main/java/com/cushion/
   ai/          AI 게이트웨이 (지금은 목업)
   auth/        회원가입, 로그인, JWT
   chat/        AI 상담, 대기열, 실시간 채팅 (REST, WebSocket)
@@ -65,8 +65,9 @@ wiki/          AI가 읽는 문서 (abuse, answer, policy). 읽는 서버는 아
 
 ### 데이터베이스
 
+- 로컬에 남아 있는 `safedesk` DB는 이전 프로젝트의 것이다. 바꾸거나 지우지 않는다.
 - `schema.sql`을 실행하면 테이블을 모두 지우고 다시 만든다. 사용자가 시킬 때만 실행한다.
-- `DB_USERNAME`이 설정된 상태로 테스트를 돌리면 동시성 테스트가 로컬 `safedesk` DB에 데이터를 넣고 지운다. 사용자가 시키지 않았으면 이 변수를 빼고 돌린다.
+- `DB_USERNAME`이 설정된 상태로 테스트를 돌리면 동시성 테스트가 로컬 `cushion` DB에 데이터를 넣고 지운다. 사용자가 시키지 않았으면 이 변수를 빼고 돌린다.
 - `ddl-auto: validate`라서 엔티티와 테이블이 다르면 서버가 뜨지 않는다. 테이블을 바꾸면 엔티티와 `schema.sql`을 함께 고치고, 이미 DB를 만든 사람이 실행할 SQL을 README에 적는다.
 
 ### 상담원 보호
@@ -97,5 +98,5 @@ wiki/          AI가 읽는 문서 (abuse, answer, policy). 읽는 서버는 아
 
 - 코드를 바꾸면 관련 문서도 같은 PR에서 고친다. `contract.md`의 값은 혼자 바꾸지 않는다.
 - 브랜치는 최신 `dev`에서 만들고 PR도 `dev`로 보낸다. 커밋 메시지는 `type: 작업 내용` 형식이다.
-- 이 저장소는 팀 저장소의 포크다. PR은 `gh pr create --repo NateYu710/safedesk --base dev`처럼 대상을 적어서 연다. 원본 팀 저장소에는 올리지 않는다.
+- 이 저장소는 팀 저장소의 포크다. PR은 `gh pr create --repo NateYu710/cushion --base dev`처럼 대상을 적어서 연다. 원본 팀 저장소에는 올리지 않는다.
 - 비밀번호, JWT 키, API 키를 코드·문서·커밋에 넣지 않는다. 환경변수로만 받는다.

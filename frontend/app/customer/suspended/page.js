@@ -5,7 +5,7 @@ import LogoutButton from "../../_components/LogoutButton";
 import MemberName from "../../_components/MemberName";
 import SuspensionNotice from "./SuspensionNotice";
 
-export const metadata = { title: "이용정지 안내 · SafeDesk" };
+export const metadata = { title: "이용정지 안내 · Cushion" };
 
 export default function SuspendedPage() {
   return (

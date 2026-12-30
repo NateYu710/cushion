@@ -4,7 +4,7 @@ import Icon from "../../_components/Icon";
 import CancelWaitButton from "./CancelWaitButton";
 import WaitForAgent from "./WaitForAgent";
 
-export const metadata = { title: "상담원 연결 대기 · SafeDesk" };
+export const metadata = { title: "상담원 연결 대기 · Cushion" };
 
 export default function WaitingPage() {
   return (

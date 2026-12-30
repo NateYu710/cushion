@@ -269,7 +269,7 @@ function AgentChatRoom({ chatId }) {
 
   return (
     <>
-      <title>진행 중 상담 · SafeDesk 상담원</title>
+      <title>진행 중 상담 · Cushion 상담원</title>
       <AgentHeader active="chat" busy={active} />
       <main className="container-wide main">
         <div className="row" style={{ alignItems: "stretch" }}>

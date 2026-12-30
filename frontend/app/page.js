@@ -3,7 +3,7 @@ import Link from "next/link";
 import Icon from "./_components/Icon";
 import { PublicHeader } from "./_components/Headers";
 
-export const metadata = { title: "SafeDesk" };
+export const metadata = { title: "Cushion" };
 
 const FEATURES = [
   {
@@ -57,7 +57,7 @@ export default function Home() {
         <div className="hero-image">
           <Image
             src="/hero.png"
-            alt="AI 상담에서 상담원 연결, 폭언 감지 시 상담원 보호까지 이어지는 SafeDesk 상담 흐름"
+            alt="AI 상담에서 상담원 연결, 폭언 감지 시 상담원 보호까지 이어지는 Cushion 상담 흐름"
             width={1536}
             height={1024}
             sizes="(max-width: 960px) 100vw, 560px"

@@ -1,7 +1,7 @@
 import { AdminHeader } from "../../_components/Headers";
 import SanctionsView from "./SanctionsView";
 
-export const metadata = { title: "제재 관리 · SafeDesk 관리자" };
+export const metadata = { title: "제재 관리 · Cushion 관리자" };
 
 export default function SanctionsPage() {
   return (

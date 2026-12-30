@@ -1,9 +1,9 @@
 # Cushion
 
 **거친 말은 쿠션이 받고, 상담원에겐 요청만.** 상담원이 폭언을 읽지 않고도 상담을 끝낼 수 있게 돕는 AI 상담 서비스입니다.
-팀 프로젝트 SafeDesk(AI 상담원 보호 및 자동 제재 플랫폼)를 발전시키고 있습니다. 저장소·패키지·DB 이름은 `safedesk`를 그대로 씁니다.
+팀 프로젝트 SafeDesk(AI 상담원 보호 및 자동 제재 플랫폼)를 발전시키고 있습니다. 저장소·패키지·DB 이름은 `cushion`입니다.
 
-| 구분 | 지금 되는 것 (SafeDesk) | 예정 (Cushion) |
+| 구분 | 지금 되는 것 (SafeDesk 때와 같음) | 예정 (Cushion) |
 | --- | --- | --- |
 | AI 상담 | 키워드로 찾은 FAQ와 목업 AI가 답변 | 자주 묻는 질문은 버튼으로 바로 답하고, 입력한 질문은 FAQ와 정책 문서를 근거로 실제 AI가 답변 |
 | 폭언 판정 | 상담원 채팅에서 금칙어로 감지 | 금칙어 + AI가 앞뒤 대화를 보고 판정 |
@@ -38,34 +38,16 @@
 ### 1. MySQL
 
 MySQL 서버 실행 후 `backend/src/main/resources/db/schema.sql`을 실행합니다.
-DB(`safedesk`) 생성, 테이블, 시드 데이터(계정·FAQ·금칙어·정책 기본값·샘플 상담)가 한 번에 들어갑니다.
+DB(`cushion`) 생성, 테이블, 시드 데이터(계정·FAQ·금칙어·정책 기본값·샘플 상담)가 한 번에 들어갑니다.
 
 - Workbench: File → Open SQL Script → `schema.sql` → 실행(⚡)
 - 터미널(PowerShell): `& "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p -e "source backend/src/main/resources/db/schema.sql"`
 
 > 다시 실행하면 테이블을 지우고 다시 만듭니다. 로컬에서 넣은 데이터는 사라집니다.
 
-#### 이미 DB를 만든 경우: 추가된 테이블만 만들기
+#### 이전 `safedesk` DB가 있는 경우
 
-`schema.sql`에 테이블이 추가되면 서버가 시작되지 않습니다(`ddl-auto: validate`). 데이터를 유지하려면 추가된 테이블만 실행합니다.
-
-- `refresh_token` (리프레시 토큰, docs/api/auth.md 토큰 정책)
-
-```sql
-USE safedesk;
-CREATE TABLE `refresh_token` (
-  `refresh_token_id` bigint NOT NULL AUTO_INCREMENT COMMENT '리프레시 토큰 ID',
-  `member_id` bigint NOT NULL COMMENT '회원 ID',
-  `token_hash` varchar(64) NOT NULL COMMENT '리프레시 토큰 SHA-256 해시',
-  `expires_at` datetime NOT NULL COMMENT '만료 일시',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '발급 일시',
-  PRIMARY KEY (`refresh_token_id`),
-  UNIQUE KEY `uk_refresh_token_hash` (`token_hash`),
-  KEY `ix_refresh_token_member` (`member_id`),
-  KEY `ix_refresh_token_expires_at` (`expires_at`),
-  CONSTRAINT `fk_refresh_token_member` FOREIGN KEY (`member_id`) REFERENCES `member` (`member_id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='리프레시 토큰';
-```
+DB 이름이 `safedesk`에서 `cushion`으로 바뀌었습니다. 위 방법으로 `cushion` DB를 새로 만듭니다. `schema.sql`은 `cushion`만 만들고 고치므로 이전 `safedesk` DB와 데이터는 그대로 남습니다. 옮기지는 않습니다.
 
 ### 2. Backend
 
@@ -105,7 +87,7 @@ npm run lint
 npm run build
 ```
 
-> `DB_USERNAME`이 설정되어 있으면 동시성 테스트가 로컬 `safedesk` DB에 데이터를 넣고 지웁니다. 없으면 이 테스트는 건너뜁니다.
+> `DB_USERNAME`이 설정되어 있으면 동시성 테스트가 로컬 `cushion` DB에 데이터를 넣고 지웁니다. 없으면 이 테스트는 건너뜁니다.
 
 ## 브랜치 규칙
 

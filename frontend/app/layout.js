@@ -8,7 +8,7 @@ const notoSansKr = Noto_Sans_KR({
 });
 
 export const metadata = {
-  title: "SafeDesk",
+  title: "Cushion",
   description: "AI 1차 응대와 상담원 보호 정책을 갖춘 채팅 상담 플랫폼",
 };
 

@@ -1,7 +1,7 @@
 import { AdminHeader } from "../../../_components/Headers";
 import SanctionDetailView from "./SanctionDetailView";
 
-export const metadata = { title: "제재 상세 · SafeDesk 관리자" };
+export const metadata = { title: "제재 상세 · Cushion 관리자" };
 
 export default async function SanctionDetailPage({ params }) {
   const { id } = await params;

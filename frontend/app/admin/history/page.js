@@ -1,7 +1,7 @@
 import { AdminHeader } from "../../_components/Headers";
 import AdminHistoryView from "./AdminHistoryView";
 
-export const metadata = { title: "상담 이력 · SafeDesk 관리자" };
+export const metadata = { title: "상담 이력 · Cushion 관리자" };
 
 export default function AdminHistoryPage() {
   return (

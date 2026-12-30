@@ -101,7 +101,7 @@ export default function AgentConsolePage() {
 
   return (
     <>
-      <title>상담 대기열 · SafeDesk 상담원</title>
+      <title>상담 대기열 · Cushion 상담원</title>
       <AgentHeader active="queue" busy={activeChatId !== null} />
       <main className="container-wide main">
         <div className="between">

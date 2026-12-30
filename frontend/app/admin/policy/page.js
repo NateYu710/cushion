@@ -1,7 +1,7 @@
 import { AdminHeader } from "../../_components/Headers";
 import PolicyForm from "./PolicyForm";
 
-export const metadata = { title: "정책 관리 · SafeDesk 관리자" };
+export const metadata = { title: "정책 관리 · Cushion 관리자" };
 
 export default function PolicyPage() {
   return (

@@ -5,7 +5,7 @@ import MyStatusCard from "./MyStatusCard";
 import RecentChats from "./RecentChats";
 import StartChatButton from "./StartChatButton";
 
-export const metadata = { title: "고객 메인 · SafeDesk" };
+export const metadata = { title: "고객 메인 · Cushion" };
 
 export default function CustomerHome() {
   return (

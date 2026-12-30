@@ -3,7 +3,7 @@ import Icon from "./Icon";
 import LogoutButton from "./LogoutButton";
 import MemberName from "./MemberName";
 
-function Brand({ href, label = "SafeDesk" }) {
+function Brand({ href, label = "Cushion" }) {
   return (
     <Link href={href} className="brand">
       <Icon name="shield" size={22} />
@@ -75,7 +75,7 @@ export function AgentHeader({ active, busy = false }) {
     <header className="hdr hdr-agent">
       <div className="hdr-inner">
         <div className="hdr-left">
-          <Brand href="/agent" label="SafeDesk 상담원" />
+          <Brand href="/agent" label="Cushion 상담원" />
           <Nav items={AGENT_NAV} active={active} />
         </div>
         <div className="hdr-right">
@@ -104,7 +104,7 @@ export function AdminHeader({ active }) {
     <header className="hdr hdr-admin">
       <div className="hdr-inner">
         <div className="hdr-left">
-          <Brand href="/admin" label="SafeDesk 관리자" />
+          <Brand href="/admin" label="Cushion 관리자" />
           <Nav items={ADMIN_NAV} active={active} />
         </div>
         <div className="hdr-right">
