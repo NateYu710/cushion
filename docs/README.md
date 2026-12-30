@@ -10,6 +10,7 @@
 | [policy.md](policy.md) | 동작 규칙과 숫자: 상태 전이, 폭언 2회 종료, 정지 7/30/90일, 권한표, 오류 문구, 요구사항 ID |
 | [api/](api/README.md) | API별 요청·응답·예외 상세 (46개. 이 중 7개는 아직 구현하지 않음) |
 | [ai-design.md](ai-design.md) | Cushion에서 만들 AI 기능의 설계: 서버 구성, 폭언 판정, AI 답변, Python API, DB 변경, 만드는 순서. **아직 코드에 없다** |
+| [policy-sources.md](policy-sources.md) | `wiki/policy/`의 요금과 규칙을 정할 때 참고한 실제 자료, 실제와 같은 값과 지어낸 값 |
 | [checklist.md](checklist.md) | 완료 기준: 시연 흐름과 예외 상황 체크리스트. D4 연동, D6 통합 테스트, D7 리허설에 사용. 지금 코드 기준이고, Cushion에서 바뀔 항목은 맨 아래에 있다 |
 
 AI가 읽는 판정 기준, 답변 규칙, 가상 통신사 정책 문서는 이 폴더가 아니라 [`wiki/`](ai-design.md#2-ai가-읽는-문서)에 있다. `wiki/policy/`는 통신사 안내 문서이고, 이 폴더의 `policy.md`는 이 서비스의 동작 규칙이다.

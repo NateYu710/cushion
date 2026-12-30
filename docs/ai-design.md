@@ -61,7 +61,8 @@ Next.js → Spring Boot → FastAPI (포트 8000) → AI API
 
 - **`wiki/`는 AI가 읽는 문서, `docs/`는 개발자가 읽는 문서다.** `wiki/policy/`는 통신사의 안내 문서이고, [policy.md](policy.md)는 이 서비스의 동작 규칙이다.
 - 원본은 md 파일이다. Chroma에는 서버를 켤 때 md를 `##` 단위로 나눠 넣은 사본만 둔다. 그래서 정책 문서는 `##` 하나만 읽어도 뜻이 통하게 쓴다.
-- 금액이나 기간을 바꾸면 다섯 문서에서 같은 값을 모두 찾아 함께 고친다.
+- 규칙과 금액은 공개된 실제 자료를 참고해 정했다. 무엇을 참고했고 무엇을 지어냈는지는 [policy-sources.md](policy-sources.md)에 있다.
+- 금액이나 기간을 바꾸면 다섯 문서와 `policy-sources.md`에서 같은 값을 모두 찾아 함께 고친다.
 - 시험 문장 200개는 `wiki/`에 넣지 않는다.
 - 지금 `schema.sql`의 FAQ 30개는 서울시 민원 내용이다. AI 답변을 붙이기 전에 세이프모바일 내용으로 바꾼다. 문의 유형은 요금제 / 청구·환불 / 약정·해지 / 로밍·부가서비스 / 분실·명의다. 예시 상담 데이터도 같은 주제로 다시 만든다.
 
@@ -75,7 +76,7 @@ Next.js → Spring Boot → FastAPI (포트 8000) → AI API
 4. 정상이면 내용을 보여준다. 폭언이면 전체를 가리고 고객의 요청만 보여준다.
 5. 횟수를 세고 경고·종료·이용정지를 정하는 것은 Java다.
 
-판정 기준과 폭언 종류 6개(욕설, 인격 모독, 협박, 성희롱, 차별, 사생활 침해)는 [criteria.md](../wiki/abuse/criteria.md)에 있다.
+판정 기준과 폭언 종류 6개(욕설, 인격 모독, 협박, 성희롱, 차별, 사생활 침해)는 [criteria.md](../wiki/abuse/criteria.md)에 있다. 여러 종류에 해당하면 모두 기록한다. **종류가 여러 개여도 메시지 하나는 폭언 1회다.** 앞뒤 대화를 봐도 애매하면 폭언이 아닌 것으로 본다.
 
 ### 상담원에게 보이는 것
 
@@ -150,13 +151,14 @@ Java만 부르는 내부 API다. 주소는 `http://{AI 서버}:8000`이고 모�
 ```json
 {
   "abusive": true,
-  "abuseType": "인격 모독",
+  "abuseTypes": ["인격 모독"],
   "reason": "상담원의 일하는 능력을 비하함",
   "requestSummary": "두 번 출금된 요금을 언제 돌려받는지 알려 달라고 해요."
 }
 ```
 
 - `bannedWordHit`이 true면 폭언 여부는 이미 정해졌다. 종류와 요청만 정리한다.
+- `abuseTypes`에는 해당하는 종류를 모두 담는다. 예: `["욕설", "인격 모독"]`. 폭언이 아니면 빈 배열이고, 순서에는 뜻이 없다.
 - 폭언인데 요청이 없으면 `requestSummary`는 null이다.
 - 판정과 요청 정리를 한 번에 받는다. 두 번 부르면 3초를 지키기 어렵다.
 
@@ -196,7 +198,7 @@ Java만 부르는 내부 API다. 주소는 `http://{AI 서버}:8000`이고 모�
 
 ## 7. DB 변경
 
-새 테이블은 없다. 지금 `schema.sql`에는 아직 하나도 반영되지 않았다.
+새 테이블은 `abuse_log_type` 하나다. 지금 `schema.sql`에는 아직 하나도 반영되지 않았다.
 
 | 테이블 | 칸 | 변경 | 쓰임 |
 | --- | --- | --- | --- |
@@ -204,12 +206,15 @@ Java만 부르는 내부 API다. 주소는 `http://{AI 서버}:8000`이고 모�
 | `message` | `faq_id` (FK → `faq`) | 추가 | AI 답변이 근거로 쓴 FAQ. 반복 질문도 이 값으로 확인한다 |
 | `message` | `source_doc` | 추가 | AI 답변이 참고한 정책 문서 제목 |
 | `message` | `abuse_status` | 값 추가 | `PENDING`(판정 중). CHECK 제약(`ck_message_abuse_status`)도 함께 바꾼다 |
-| `abuse_log` | `abuse_type` | 추가 | 폭언 종류 6개 중 하나 |
 | `abuse_log` | `reason` | 추가 | 판정 이유. 관리자만 본다 |
 | `abuse_log` | `chat_stage` | 추가 | AI 상담 중인지 상담원 채팅 중인지 |
+| `abuse_log_type` | `abuse_log_id` (FK → `abuse_log`), `abuse_type` | 새 테이블 | 폭언 종류. 해당하는 종류마다 한 줄. 두 칸을 묶어 PK로 쓴다 |
 | `consultation` | `inquiry_summary` | 쓰임 변경 | 상담원 연결 때 문의 카드의 요청을 저장한다 |
 | `faq_keyword` | 테이블 전체 | 나중에 삭제 | AI 답변을 붙이고 반복 질문 확인을 `message.faq_id`로 바꾼 뒤 지운다 |
 
+- `abuse_log` 1 : N `abuse_log_type`이다. 한 칸에 여러 값을 묶으면 종류별 통계를 내기 어려워서 테이블을 나눈다.
+- 폭언 횟수는 `abuse_log`의 줄 수로 센다. `abuse_log_type`과 조인한 결과를 세면 종류 수만큼 부풀어 경고와 제재가 잘못된다.
+- AI가 응답하지 않아 금칙어로만 잡은 폭언은 종류를 모르므로 `abuse_log_type`에 줄이 없다.
 - `request_summary`는 메시지 하나의 요청이고 `inquiry_summary`는 상담 전체의 요청이다.
 - `consultation.faq_id`는 상담에서 **처음** 쓴 FAQ이고 새 `message.faq_id`는 **답변마다** 쓴 FAQ다.
 - 새 칸의 데이터 타입은 만들 때 정해서 이 표에 적는다.

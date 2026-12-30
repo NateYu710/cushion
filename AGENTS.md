@@ -87,7 +87,7 @@ wiki/          AI가 읽는 문서 (abuse, answer, policy). 읽는 서버는 아
 - 고객 화면에 새로운 목업 답변이나 키워드 대체 답변을 넣지 않는다.
 - 전화번호와 주민등록번호는 AI API로 보내기 전에 가린다.
 - `wiki/`에 시험 문장을 넣지 않는다. 실제 통신사의 이름이나 문구도 쓰지 않는다.
-- `wiki/policy/`의 금액과 기간은 여러 문서에 나온다. 하나를 바꾸면 나머지도 찾아 맞춘다.
+- `wiki/policy/`의 금액과 기간은 여러 문서에 나온다. 하나를 바꾸면 나머지와 [docs/policy-sources.md](docs/policy-sources.md)도 찾아 맞춘다.
 
 ### 문서와 Git
 
