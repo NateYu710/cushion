@@ -1,4 +1,4 @@
-// 고객 상담 API(CUS-01~04) 호출을 한 곳에 모은다. (docs/api/customer-chat.md)
+// 고객 상담 API(CUS-01~04, 07) 호출을 한 곳에 모은다. (docs/api/customer-chat.md)
 import { getAccessToken, refreshAccessToken } from "../../_lib/auth";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -41,6 +41,15 @@ export function sendBotMessage(chatId, content) {
   return request(`/api/chats/${chatId}/bot-messages`, {
     method: "POST",
     body: { content },
+    timeoutMs: BOT_MESSAGE_TIMEOUT_MS,
+  });
+}
+
+// CUS-07 버튼으로 고른 FAQ 를 상담에 남기고 저장된 답을 받는다
+export function sendFaqMessage(chatId, faqId) {
+  return request(`/api/chats/${chatId}/faq-messages`, {
+    method: "POST",
+    body: { faqId },
     timeoutMs: BOT_MESSAGE_TIMEOUT_MS,
   });
 }

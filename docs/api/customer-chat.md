@@ -9,6 +9,8 @@
 | CUS-03 | PATCH | `/api/chats/{chatId}/handoff` | 상담원 연결 요청 | AI 상담 | 필요 (CUSTOMER) | 작성완료 | 심소민 | AI_CHAT → QUEUED |
 | CUS-04 | PATCH | `/api/chats/{chatId}/cancel` | 고객 상담 종료 (AI 응대·대기 중) | 상담 | 필요 (CUSTOMER) | 작성완료 | 심소민 | ConsultationClosedEvent 발행 |
 | CUS-05 | PATCH | `/api/dev/ai-mock-mode` | AI 목업 모드 변경 | AI 상담 | 필요 (ADMIN) | 미구현 | 심소민 | should. 실제 AI를 붙이면 만들지 않음 |
+| CUS-06 | GET | `/api/faqs` | FAQ 목록 조회 (고객용) | AI 상담 | 필요 (CUSTOMER) | 작성완료 | - | 두 단계 버튼에 쓴다 |
+| CUS-07 | POST | `/api/chats/{chatId}/faq-messages` | 고른 FAQ를 상담에 남기기 | AI 상담 | 필요 (CUSTOMER) | 작성완료 | - | AI를 부르지 않음 |
 
 ---
 
@@ -167,7 +169,7 @@ Request Body 없음. customerId는 JWT에서 꺼낸다.
 - 카테고리는 처음 매칭된 FAQ로만 저장하고 덮어쓰지 않는다. 매번 덮어쓰면 마지막 질문이 상담 주제가 된다. INT-01은 다시 매칭하지 않고 여기서 저장한 `faq_id`를 쓴다.
 - 스트리밍(SSE) 대신 완성된 답변을 주고 화면에서 한 글자씩 보인다. 목업 답변은 이미 완성된 문장이다. SSE는 기본 EventSource에 JWT 헤더를 실을 수 없어 별도 처리가 필요하다.
 - 프론트 타임아웃을 15초로 둔다. 서버가 10초에 AI를 끊고 대체 답변을 만들 시간이 필요하다.
-- 반복 판정은 "같은 FAQ 2회 연속"으로 한다. 문장을 그대로 비교하면 표현만 바꾼 같은 질문을 놓친다.
+- 반복 판정은 "같은 FAQ 2회 연속"으로 한다. 문장을 그대로 비교하면 표현만 바꾼 같은 질문을 놓친다. 직접 입력한 질문끼리만 비교하고, 버튼으로 고른 질문(CUS-07)은 건너뛴다.
 - 봇 답변을 저장할 때 상담 행을 잠그고 상태를 다시 본다. AI를 기다리는 동안 고객이 상담원 연결이나 종료를 누를 수 있다. 다시 보지 않으면 대기 중인 상담에 AI 답변이 끼어들고, 첫 FAQ 기록이 바뀐 상태를 AI_CHAT으로 되돌려 대기열에서 빠진다.
 - 봇 메시지의 senderType은 `AI`다. message 테이블 CHECK 제약(`ck_message_sender_type`: CUSTOMER·AGENT·AI·SYSTEM)과 HIS-06이 `AI`를 쓴다. (contract.md D-05)
 - 상담원 연결을 제안할 때(CUSTOMER_REQUEST, REPEATED_QUESTION)는 답을 주지 않으므로 answerSource를 NO_ANSWER로 둔다.
@@ -182,7 +184,6 @@ Request Body 없음. customerId는 JWT에서 꺼낸다.
 | --- | --- |
 | 폭언 확인 | 고객 메시지를 금칙어와 AI(`/moderate`)로 판정한다. 폭언이면 가린 내용을 저장하고 원문은 `abuse_log`에 남긴다. 경고 횟수에는 넣지 않는다 |
 | 답변 | FAQ 20개와 정책 문서 6개 전체를 근거로 AI(`/reply`)가 답한다. 키워드 매칭은 쓰지 않는다 |
-| 예시 질문 버튼 | 지금은 `ChatRoom.js`의 `QUICK_QUESTIONS`를 누르면 이 API로 문장을 보낸다. 앞으로 버튼은 [고객용 FAQ API](faq.md#예정-고객용-faq-api)를 쓰고, 이 API는 직접 입력한 질문만 받는다 |
 | 본인 정보가 필요한 질문 | 지어내지 않고 확인 방법을 알려준 뒤 상담원 연결을 제안한다 |
 | 실패 | 한 번 더 시도한다(합계 10초). 그래도 안 되면 `200`으로 상담원 연결을 제안한다. FAQ 대체 답변과 목업 답변은 없앤다 |
 | 응답 필드 | `sourceDoc`(참고한 정책 문서)과 `abuseNotice`("욕설이나 비방은 상담원에게 가려져서 전달돼요.")를 더하고 `answerSource`를 뺀다 |
@@ -375,3 +376,128 @@ publisher.publishEvent(new ConsultationClosedEvent(chatId));
 
 - 설정 파일만 쓰면 시연 중에 서버를 재시작해야 한다. 그러면 WebSocket 연결이 모두 끊겨 진행 중이던 다른 시연 흐름이 깨진다.
 - 모드는 서버 전체에 적용되므로 ADMIN만 바꾼다.
+
+---
+
+## CUS-06 FAQ 목록 조회 (고객용)
+
+### 기본 정보
+
+| 항목 | 내용 |
+| --- | --- |
+| API ID | CUS-06 |
+| 기능 | FAQ 목록 조회 (고객용) |
+| Method | GET |
+| URL | /api/faqs |
+| 사용 화면 | SCR-005 AI 상담 (문의 유형 → 질문 버튼) |
+| 인증 필요 | 예 (CUSTOMER) |
+| 설명 | FAQ 전체를 `faq_id` 순서로 준다. 이 순서가 문의 유형 순서다. 페이지를 나누지 않는다. (REQ-005) |
+
+### 응답
+
+200 OK
+
+```json
+{
+  "success": true,
+  "data": [
+    { "faqId": 1, "category": "요금제", "question": "요금제는 어떤 것이 있어요?" },
+    { "faqId": 5, "category": "청구·환불", "question": "요금은 언제 빠져나가요?" }
+  ],
+  "message": "요청이 처리되었습니다."
+}
+```
+
+### 예외 상황
+
+| 상황 | HTTP | errorCode | 처리 |
+| --- | --- | --- | --- |
+| 로그인하지 않음 | 401 | UNAUTHORIZED | 로그인 화면으로 이동 |
+| 고객이 아님 | 403 | ACCESS_DENIED | 접근 거부 |
+
+목록을 받지 못하면 화면은 버튼 대신 안내 문구를 보여준다. 직접 입력은 그대로 쓸 수 있다.
+
+### 설계 이유
+
+- 문의 유형으로 묶는 일은 화면이 한다. 유형을 누르는 것은 서버에 보내지 않고 저장하지 않는다.
+- 답은 주지 않는다. 질문을 고르면 CUS-07이 답을 저장하면서 함께 준다. 그래야 화면에 보인 답과 기록이 같다.
+
+---
+
+## CUS-07 고른 FAQ를 상담에 남기기
+
+### 기본 정보
+
+| 항목 | 내용 |
+| --- | --- |
+| API ID | CUS-07 |
+| 기능 | 고른 FAQ를 상담에 남기기 |
+| Method | POST |
+| URL | /api/chats/{chatId}/faq-messages |
+| 사용 화면 | SCR-005 AI 상담 (질문 버튼) |
+| 인증 필요 | 예 (CUSTOMER, 본인 상담만) |
+| 설명 | 고객이 고른 FAQ의 질문과 답을 메시지 두 줄로 저장하고 답을 돌려준다. AI와 키워드 매칭을 부르지 않는다. (REQ-005) |
+
+### 요청
+
+```json
+{ "faqId": 5 }
+```
+
+| 필드 | 타입 | 필수 | 규칙 |
+| --- | --- | --- | --- |
+| faqId | Long | O | CUS-06에서 받은 값. 질문과 답은 받지 않는다 |
+
+### 응답
+
+200 OK. 메시지 모양은 CUS-02와 같다.
+
+```json
+{
+  "success": true,
+  "data": {
+    "customerMessage": {
+      "messageId": 201,
+      "senderType": "CUSTOMER",
+      "content": "요금은 언제 빠져나가요?",
+      "createdAt": "2026-11-11T10:00:05"
+    },
+    "botMessage": {
+      "messageId": 202,
+      "senderType": "AI",
+      "content": "한 달 동안 쓴 요금이 다음 달 25일에 빠져나가요. ...",
+      "createdAt": "2026-11-11T10:00:05"
+    },
+    "faqId": 5
+  },
+  "message": "FAQ 답변을 불러왔습니다."
+}
+```
+
+### 처리 순서
+
+한 트랜잭션에서 처리한다. 실패하면 아무것도 저장하지 않는다.
+
+1. 상담 행을 잠그고 본인 상담인지, 상태가 AI_CHAT인지 확인한다.
+2. `faqId`로 질문과 답을 DB에서 읽는다.
+3. 질문은 `CUSTOMER`, 답은 `AI` 메시지로 저장한다. 답에만 `message.faq_id`를 적는다.
+4. CONSULTATION의 `faq_id`가 비어 있으면 이 FAQ의 `faq_id`와 카테고리를 저장한다. (CUS-02 6단계와 같음)
+
+### 예외 상황
+
+| 상황 | HTTP | errorCode | 처리 |
+| --- | --- | --- | --- |
+| faqId가 없음 | 400 | INVALID_INPUT | 오류 문구 표시 |
+| 없는 FAQ | 404 | FAQ_NOT_FOUND | 오류 문구 표시 |
+| 다른 고객의 상담 | 403 | CHAT_ACCESS_DENIED | 접근 거부 |
+| 없는 상담 | 404 | CHAT_NOT_FOUND | 고객 메인으로 이동 |
+| QUEUED·IN_PROGRESS 상태 | 409 | CHAT_NOT_IN_BOT | 상태에 맞는 화면으로 이동 |
+| CLOSED·TERMINATED 상태 | 409 | CHAT_CLOSED | 종료 결과 화면으로 이동 |
+
+### 설계 이유
+
+- 이용정지는 CUS-02처럼 따로 확인하지 않는다. 정지되면 그 상담은 이미 TERMINATED라 CHAT_CLOSED가 되고, 새 상담은 CUS-01이 막는다.
+- 연속 클릭은 화면이 답을 받을 때까지 버튼을 잠가 막는다. 요청이 동시에 와도 상담 행 잠금으로 한 건씩 처리되어 질문과 답이 섞이지 않는다. 같은 FAQ를 다시 보는 것은 막지 않고 본 만큼 남긴다.
+- 폭언은 확인하지 않는다. 고객이 쓴 글이 아니다.
+- 반복 질문 판정(CUS-02)에 넣지 않는다. 버튼으로 본 뒤 같은 내용을 입력해도 AI가 답한다.
+- 해결 여부(INT-01) 규칙은 바꾸지 않았다. `faq_id`가 있으면 해결로 보므로, 버튼 답만 보고 끝낸 상담은 RESOLVED다.

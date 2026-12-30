@@ -4,16 +4,15 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Icon from "../../_components/Icon";
-import { chatPath, requestHandoff, sendBotMessage } from "../_lib/chatApi";
+import { useApiGet } from "../../_lib/useApiGet";
+import { chatPath, getMessages, requestHandoff, sendBotMessage, sendFaqMessage } from "../_lib/chatApi";
+import FaqButtons from "./FaqButtons";
 import Typewriter from "./Typewriter";
 
 const MAX_LENGTH = 500;
 
-// 시연에서 바로 눌러 볼 수 있는 질문 (FAQ 키워드에 매칭되는 문장)
-const QUICK_QUESTIONS = ["요금제는 어떻게 바꿔요?", "요금은 언제 빠져나가요?", "로밍은 어떻게 신청해요?"];
-
 const GREETING =
-  "안녕하세요, 쿠션모바일 AI 상담입니다. 궁금한 내용을 입력하시거나 아래 자주 묻는 질문을 선택해 주세요.";
+  "안녕하세요, 쿠션모바일 AI 상담입니다. 궁금한 내용을 입력하시거나 아래 버튼에서 자주 묻는 질문을 선택해 주세요.";
 
 function AiAvatar() {
   return <div className="avatar">AI</div>;
@@ -22,7 +21,7 @@ function AiAvatar() {
 let nextKey = 0;
 const newKey = () => `m${nextKey++}`;
 
-// SCR-005 AI 상담 (CUS-02 메시지 전송, CUS-03 상담원 연결)
+// SCR-005 AI 상담 (CUS-02 메시지 전송, CUS-03 상담원 연결, CUS-06·07 FAQ 버튼)
 // Cache Components 는 이 화면을 숨겨 두었다가 다시 쓴다. 상담 번호가 바뀌면 이전 상담의 대화가
 // 남지 않도록 chatId 를 key 로 줘서 새로 그린다.
 export default function ChatRoom() {
@@ -37,9 +36,13 @@ function ChatRoomContent({ chatId }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [waitingReply, setWaitingReply] = useState(false);
+  // 새로고침해도 이어서 보이도록, 저장된 대화를 불러온 뒤에 질문을 받는다
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const faqList = useApiGet("/api/faqs");
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState(null);
   const endRef = useRef(null);
+  const busy = waitingReply || !historyLoaded;
 
   // 화면이 숨겨질 때 「연결 요청 중」 잠금을 푼다. 돌아왔을 때 버튼이 눌리지 않는 일을 막는다.
   useLayoutEffect(() => {
@@ -55,7 +58,45 @@ function ChatRoomContent({ chatId }) {
     if (!chatId) router.replace("/customer");
   }, [chatId, router]);
 
-  useEffect(scrollToEnd, [messages, waitingReply, scrollToEnd]);
+  // 숨겨졌다가 다시 보일 때는 화면에 있는 대화를 그대로 쓴다 (historyLoaded)
+  useEffect(() => {
+    if (!chatId || historyLoaded) return;
+    let cancelled = false;
+    getMessages(chatId)
+      .then(({ status, body }) => {
+        if (cancelled) return;
+        if (status === 401) {
+          router.replace("/login");
+          return;
+        }
+        if (body?.errorCode === "CHAT_NOT_FOUND" || body?.errorCode === "CHAT_ACCESS_DENIED") {
+          router.replace("/customer");
+          return;
+        }
+        if (body?.success) {
+          setMessages(
+            body.data.map((m) => ({
+              key: `s${m.messageId}`,
+              role: m.senderType === "CUSTOMER" ? "me" : "bot",
+              content: m.content,
+            })),
+          );
+        } else {
+          setError("이전 대화를 불러오지 못했습니다. 상담은 계속할 수 있습니다.");
+        }
+        setHistoryLoaded(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setError("이전 대화를 불러오지 못했습니다. 상담은 계속할 수 있습니다.");
+        setHistoryLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [chatId, historyLoaded, router]);
+
+  useEffect(scrollToEnd, [messages, waitingReply, faqList.status, scrollToEnd]);
 
   const addMessage = (message) => setMessages((prev) => [...prev, { key: newKey(), ...message }]);
 
@@ -63,23 +104,35 @@ function ChatRoomContent({ chatId }) {
     setMessages((prev) => prev.map((m) => (m.key === key ? { ...m, typing: false } : m)));
   }, []);
 
-  async function send(text) {
+  // 고객이 직접 입력한 질문 (CUS-02)
+  function send(text) {
     const content = text.trim();
-    if (!content || waitingReply) return;
+    if (!content || busy) return;
     if (content.length > MAX_LENGTH) {
       setError(`메시지는 ${MAX_LENGTH}자까지 보낼 수 있습니다.`);
       return;
     }
 
-    setError(null);
     setInput("");
+    ask(content, () => sendBotMessage(chatId, content), () => setInput(content));
+  }
+
+  // 버튼으로 고른 FAQ (CUS-07). 질문과 답은 서버가 DB 에서 읽으므로 faqId 만 보낸다
+  function selectFaq(faq) {
+    if (busy) return;
+    ask(faq.question, () => sendFaqMessage(chatId, faq.faqId));
+  }
+
+  // 질문을 보내고 답을 화면에 붙인다. onRejected: 서버가 질문을 저장하지 않고 거절했을 때
+  async function ask(content, request, onRejected) {
+    setError(null);
     // 서버 응답을 기다리지 않고 고객 말풍선을 먼저 띄운다. 실패하면 이 key 로 거둔다
     const myKey = newKey();
     setMessages((prev) => [...prev, { key: myKey, role: "me", content }]);
     setWaitingReply(true);
 
     try {
-      const { status, body } = await sendBotMessage(chatId, content);
+      const { status, body } = await request();
       const code = body?.errorCode;
 
       if (status === 200 && body?.success) {
@@ -96,10 +149,10 @@ function ChatRoomContent({ chatId }) {
         //  대기 화면이 들어올 때 GET /api/chats/{chatId} 로 상태를 확인하면 IN_PROGRESS 는 채팅으로 넘어간다.
         addMessage({ role: "note", content: body.message });
         router.replace(code === "CHAT_CLOSED" ? chatPath("CLOSED", chatId) : chatPath("QUEUED", chatId));
-      } else if (code === "INVALID_INPUT") {
-        // 서버가 저장하지 않았으므로 말풍선을 거두고 입력을 돌려준다
+      } else if (code === "INVALID_INPUT" || code === "FAQ_NOT_FOUND") {
+        // 서버가 저장하지 않았으므로 말풍선을 거둔다. 직접 입력한 글은 입력창에 돌려준다
         setMessages((prev) => prev.filter((m) => m.key !== myKey));
-        setInput(content);
+        onRejected?.();
         setError(body.message);
       } else if (status === 401) {
         router.replace("/login");
@@ -178,22 +231,7 @@ function ChatRoomContent({ chatId }) {
 
           <div className="msg-row">
             <AiAvatar />
-            <div className="stack gap-8">
-              <div className="bubble">{GREETING}</div>
-              <div className="chip-row">
-                {QUICK_QUESTIONS.map((question) => (
-                  <button
-                    key={question}
-                    type="button"
-                    className="chip"
-                    onClick={() => send(question)}
-                    disabled={waitingReply}
-                  >
-                    {question}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <div className="bubble">{GREETING}</div>
           </div>
 
           {messages.map((m) => {
@@ -240,6 +278,12 @@ function ChatRoomContent({ chatId }) {
               </div>
             </div>
           )}
+
+          {/* 대화 맨 끝에 둔다. 처음에는 인사말 바로 아래, 답을 본 뒤에는 답 아래에 보여 다시 고를 수 있다 */}
+          {faqList.status === "ready" && <FaqButtons faqs={faqList.data} disabled={busy} onSelect={selectFaq} />}
+          {faqList.status === "error" && (
+            <div className="center-note">자주 묻는 질문을 불러오지 못했습니다. 궁금한 내용을 직접 입력해 주세요.</div>
+          )}
           <div ref={endRef} />
         </div>
 
@@ -260,10 +304,10 @@ function ChatRoomContent({ chatId }) {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               maxLength={MAX_LENGTH}
-              disabled={waitingReply}
+              disabled={busy}
               autoComplete="off"
             />
-            <button type="submit" className="send" aria-label="전송" disabled={waitingReply || !input.trim()}>
+            <button type="submit" className="send" aria-label="전송" disabled={busy || !input.trim()}>
               <Icon name="send" />
             </button>
           </form>

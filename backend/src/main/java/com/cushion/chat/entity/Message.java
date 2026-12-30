@@ -22,7 +22,7 @@ public class Message {
     @Column(name="abuse_status", nullable = true, length = 20)
     private String abuseStatus;
 
-    // 아래 세 칸은 아직 채우는 코드가 없다. AI 폭언 판정과 AI 답변을 붙일 때 쓴다. (docs/ai-design.md 7장)
+    // faq_id 는 버튼으로 본 FAQ 답(CUS-07)에만 채운다. 나머지 두 칸은 AI 폭언 판정과 AI 답변을 붙일 때 쓴다. (docs/ai-design.md 7장)
     @Column(name="request_summary", length = 255)
     private String requestSummary;
 

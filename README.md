@@ -3,9 +3,9 @@
 **거친 말은 쿠션이 받고, 상담원에겐 요청만.** 상담원이 폭언을 읽지 않고도 상담을 끝낼 수 있게 돕는 AI 상담 서비스입니다.
 팀 프로젝트 SafeDesk(AI 상담원 보호 및 자동 제재 플랫폼)를 발전시키고 있습니다. 저장소·패키지·DB 이름은 `cushion`입니다.
 
-| 구분 | 지금 되는 것 (SafeDesk 때와 같음) | 예정 (Cushion) |
+| 구분 | 지금 되는 것 (FAQ 버튼 말고는 SafeDesk 때와 같음) | 예정 (Cushion) |
 | --- | --- | --- |
-| AI 상담 | 키워드로 찾은 FAQ와 목업 AI가 답변 | 자주 묻는 질문은 버튼으로 바로 답하고, 입력한 질문은 FAQ와 정책 문서를 근거로 실제 AI가 답변 |
+| AI 상담 | 자주 묻는 질문은 버튼으로 바로 답변. 입력한 질문은 키워드로 찾은 FAQ와 목업 AI가 답변 | 입력한 질문은 FAQ와 정책 문서를 근거로 실제 AI가 답변 |
 | 폭언 판정 | 상담원 채팅에서 금칙어로 감지 | 금칙어 + AI가 앞뒤 대화를 보고 판정 |
 | 상담원 화면 | 욕 단어만 `***`로 가림 | 메시지 전체를 가리고 고객의 요청만 표시 |
 | 경고·종료·이용정지 | 경고 1회, 2회째 종료, 7/30/90일 이용정지 | 그대로 |
@@ -63,6 +63,21 @@ DB 이름이 `safedesk`에서 `cushion`으로 바뀌었습니다. 위 방법으�
 cd backend
 .\gradlew.bat bootRun      # Windows
 ./gradlew bootRun          # macOS / Linux
+```
+
+환경변수 대신 파일로 켤 수도 있습니다. `backend/src/main/resources/application-local.yml`을 만들고 값을 내 것으로 바꿉니다. 이 파일은 `.gitignore`에 있어 커밋되지 않습니다.
+
+```yaml
+spring:
+  datasource:
+    username: 여기에_계정
+    password: "여기에_비밀번호"
+jwt:
+  secret: "여기에_32자_이상의_아무_문자열"
+```
+
+```
+.\gradlew.bat bootRun --args="--spring.profiles.active=local"
 ```
 
 ### 3. Frontend

@@ -71,8 +71,7 @@ class BotMessageServiceTest {
         when(customerConsultationRepository.lockStatus(CHAT_ID)).thenAnswer(invocation -> Optional.of(consultation.getStatus()));
         when(messageRepository.save(any(Message.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(faqMatcher.match(anyString())).thenReturn(Optional.empty());
-        when(botMessageRepository.findFirstByConsultationIdAndSenderTypeAndMessageIdLessThanOrderByMessageIdDesc(
-            anyLong(), anyString(), anyLong())).thenReturn(Optional.empty());
+        when(botMessageRepository.findPreviousTypedMessage(anyLong(), anyLong())).thenReturn(Optional.empty());
     }
 
     private void givenAiSuccess() {
@@ -153,8 +152,7 @@ class BotMessageServiceTest {
     void sendWhenSameFaqRepeated() {
         Message previous = new Message();
         previous.setContent("납부일 알려줘");
-        when(botMessageRepository.findFirstByConsultationIdAndSenderTypeAndMessageIdLessThanOrderByMessageIdDesc(
-            eq(CHAT_ID), eq("CUSTOMER"), anyLong())).thenReturn(Optional.of(previous));
+        when(botMessageRepository.findPreviousTypedMessage(eq(CHAT_ID), anyLong())).thenReturn(Optional.of(previous));
         when(faqMatcher.match(anyString())).thenReturn(Optional.of(BILLING_FAQ));
 
         BotMessageResponseDTO response = service.send(CHAT_ID, CUSTOMER_ID, "요금은 언제 빠져나가요?");
