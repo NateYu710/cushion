@@ -2,6 +2,9 @@
 
 enum·URL 규칙·응답 형식·errorCode·WebSocket 이벤트 같은 공통 규격은 [contract.md](../contract.md)를 먼저 본다. 엔드포인트별 상세(요청·응답 예시)는 도메인별 파일에 있다.
 
+- 상태 「작성완료」와 「수정완료」는 명세를 썼다는 뜻이고, 「미구현」은 명세만 있고 코드가 없다는 뜻이다.
+- Cushion에서 바뀔 내용은 각 API의 「예정」에 적었다. Java가 부를 Python API(AI-01 ~ 03)는 아직 없고, 설계는 [ai-design.md](../ai-design.md#6-python-api)에 있다.
+
 | 도메인 | 파일 | 포함 API |
 | --- | --- | --- |
 | 회원·인증 | [auth.md](auth.md) | API-AUTH-01 ~ 06 |
@@ -31,10 +34,10 @@ enum·URL 규칙·응답 형식·errorCode·WebSocket 이벤트 같은 공통 �
 | [API-ADM-05](sanction.md#api-adm-05-제재-상세-조회) | 제재 | GET | `/api/admin/sanctions/{sanctionId}` | 제재 상세 조회 | 필요 (ADMIN) | 작성완료 | 장건웅 |  |
 | [API-ADM-06](sanction.md#api-adm-06-제재-수동-해제) | 제재 | POST | `/api/admin/sanctions/{sanctionId}/release` | 제재 수동 해제 | 필요 (ADMIN) | 작성완료 | 장건웅 |  |
 | [API-ADM-07](sanction.md#api-adm-07-위반-원문-조회) | 제재 | GET | `/api/admin/violations/{violationId}/original` | 위반 원문 조회 | 필요 (ADMIN) | 작성완료 | 장건웅 |  |
-| [API-ADM-08](faq.md#api-adm-08-faq-목록-조회) | FAQ | GET | `/api/admin/faqs` | FAQ 목록 조회 | 필요 (ADMIN) | 작성완료 | 장건웅 |  |
-| [API-ADM-09](faq.md#api-adm-09-faq-등록) | FAQ | POST | `/api/admin/faqs` | FAQ 등록 | 필요 (ADMIN) | 작성완료 | 장건웅 | could |
-| [API-ADM-10](faq.md#api-adm-10-faq-수정) | FAQ | PUT | `/api/admin/faqs/{faqId}` | FAQ 수정 | 필요 (ADMIN) | 작성완료 | 장건웅 | could |
-| [API-ADM-11](faq.md#api-adm-11-faq-삭제) | FAQ | DELETE | `/api/admin/faqs/{faqId}` | FAQ 삭제 | 필요 (ADMIN) | 작성완료 | 장건웅 | could |
+| [API-ADM-08](faq.md#api-adm-08-faq-목록-조회) | FAQ | GET | `/api/admin/faqs` | FAQ 목록 조회 | 필요 (ADMIN) | 미구현 | 장건웅 |  |
+| [API-ADM-09](faq.md#api-adm-09-faq-등록) | FAQ | POST | `/api/admin/faqs` | FAQ 등록 | 필요 (ADMIN) | 미구현 | 장건웅 | could |
+| [API-ADM-10](faq.md#api-adm-10-faq-수정) | FAQ | PUT | `/api/admin/faqs/{faqId}` | FAQ 수정 | 필요 (ADMIN) | 미구현 | 장건웅 | could |
+| [API-ADM-11](faq.md#api-adm-11-faq-삭제) | FAQ | DELETE | `/api/admin/faqs/{faqId}` | FAQ 삭제 | 필요 (ADMIN) | 미구현 | 장건웅 | could |
 | [API-001](chat.md#api-001-상담-대기열-조회) | 상담 | GET | `/api/chats/queue` | 상담 대기열 조회 | 필요 | 수정완료 | 정혜영 |  |
 | [API-002](chat.md#api-002-상담-수락) | 상담 | PATCH | `/api/chats/{chatId}/accept` | 상담 수락 | 필요 | 수정완료 | 정혜영 |  |
 | [API-003](chat.md#api-003-상담-상세-조회) | 상담 | GET | `/api/chats/{chatId}` | 상담 상세 조회 | 필요 | 수정완료 | 정혜영 |  |
@@ -44,10 +47,10 @@ enum·URL 규칙·응답 형식·errorCode·WebSocket 이벤트 같은 공통 �
 | [API-007](chat.md#api-007-ai-응대-내역-조회) | 상담 | GET | `/api/chats/{chatId}/ai-messages` | AI 응대 내역 조회 | 필요 | 수정완료 | 정혜영 |  |
 | [API-008](chat.md#api-008-상담원-회복-시간-조회) | 상담원 | GET | `/api/agents/me/recovery` | 상담원 회복 시간 조회 | 필요 | 수정완료 | 정혜영 |  |
 | [CUS-01](customer-chat.md#cus-01-상담-시작) | 상담 | POST | `/api/chats` | 상담 시작 | 필요 (CUSTOMER) | 작성완료 | 심소민 | 정지 고객 차단 포함 |
-| [CUS-02](customer-chat.md#cus-02-ai-상담-메시지-전송응답) | AI 상담 | POST | `/api/chats/{chatId}/bot-messages` | AI 상담 메시지 전송·응답 | 필요 (CUSTOMER) | 작성완료 | 심소민 | AI 실패 시 FAQ 대체 |
-| [CUS-03](customer-chat.md#cus-03-상담원-연결-요청) | AI 상담 | PATCH | `/api/chats/{chatId}/handoff` | 상담원 연결 요청 | 필요 (CUSTOMER) | 작성완료 | 심소민 | BOT → QUEUED |
+| [CUS-02](customer-chat.md#cus-02-ai-상담-메시지-전송응답) | AI 상담 | POST | `/api/chats/{chatId}/bot-messages` | AI 상담 메시지 전송·응답 | 필요 (CUSTOMER) | 작성완료 | 심소민 | AI 실패 시 FAQ 대체 (예정: 상담원 연결 제안) |
+| [CUS-03](customer-chat.md#cus-03-상담원-연결-요청) | AI 상담 | PATCH | `/api/chats/{chatId}/handoff` | 상담원 연결 요청 | 필요 (CUSTOMER) | 작성완료 | 심소민 | AI_CHAT → QUEUED |
 | [CUS-04](customer-chat.md#cus-04-고객-상담-종료-ai-응대대기-중) | 상담 | PATCH | `/api/chats/{chatId}/cancel` | 고객 상담 종료 (AI 응대·대기 중) | 필요 (CUSTOMER) | 작성완료 | 심소민 | ConsultationClosedEvent 발행 |
-| [CUS-05](customer-chat.md#cus-05-ai-목업-모드-변경) | AI 상담 | PATCH | `/api/dev/ai-mock-mode` | AI 목업 모드 변경 | 필요 (ADMIN) | 작성완료 | 심소민 | should, 시연용 |
+| [CUS-05](customer-chat.md#cus-05-ai-목업-모드-변경) | AI 상담 | PATCH | `/api/dev/ai-mock-mode` | AI 목업 모드 변경 | 필요 (ADMIN) | 미구현 | 심소민 | should. 실제 AI를 붙이면 만들지 않음 |
 | [HIS-01](history.md#his-01-내-상담-이력-목록) | 상담 이력 | GET | `/api/customers/me/consultations` | 내 상담 이력 목록 | 필요 | 작성완료 | 유능한 |  |
 | [HIS-02](history.md#his-02-내-이용-상태제재-조회) | 상담 이력 | GET | `/api/customers/me/sanction` | 내 이용 상태(제재) 조회 | 필요 | 작성완료 | 유능한 |  |
 | [HIS-03](history.md#his-03-응대-고객별-이력) | 상담 이력 | GET | `/api/agents/me/customers` | 응대 고객별 이력 | 필요 | 작성완료 | 유능한 |  |
@@ -60,8 +63,8 @@ enum·URL 규칙·응답 형식·errorCode·WebSocket 이벤트 같은 공통 �
 | [MOD-03](moderation.md#mod-03-폭언-누적-상담-자동-종료) | 내부 | INTERNAL | `ModerationService.terminateForAbuse()` | 폭언 누적 상담 자동 종료 | 불필요 (서버 내부 호출) | 작성완료 | 한수민 |  |
 | [MOD-04](moderation.md#mod-04-위반-기록-및-자동-제재) | 내부 | INTERNAL | `SanctionService.recordViolationAndSuspend()` | 위반 기록 및 자동 제재 | 불필요 (서버 내부 호출) | 작성완료 | 한수민 |  |
 | [MOD-05](moderation.md#mod-05-상담별-경고-내역-조회) | 상담 | GET | `/api/consultations/{consultationId}/warnings` | 상담별 경고 내역 조회 | 필요 (AGENT, ADMIN) | 작성완료 | 한수민 |  |
-| [MOD-06](moderation.md#mod-06-상담원-수동-경고-발송) | 상담 | POST | `/api/consultations/{consultationId}/warnings` | 상담원 수동 경고 발송 | 필요 (AGENT) | 작성완료 | 한수민 |  |
-| [MOD-07](moderation.md#mod-07-상담원-수동-강제-종료) | 상담 | PATCH | `/api/consultations/{consultationId}/terminate` | 상담원 수동 강제 종료 | 필요 (AGENT, ADMIN) | 작성완료 | 한수민 |  |
+| [MOD-06](moderation.md#mod-06-상담원-수동-경고-발송) | 상담 | POST | `/api/consultations/{consultationId}/warnings` | 상담원 수동 경고 발송 | 필요 (AGENT) | 미구현 | 한수민 |  |
+| [MOD-07](moderation.md#mod-07-상담원-수동-강제-종료) | 상담 | PATCH | `/api/consultations/{consultationId}/terminate` | 상담원 수동 강제 종료 | 필요 (AGENT, ADMIN) | 미구현 | 한수민 |  |
 | [INT-01](internal.md#int-01-상담-요약-생성) | 내부 | EVENT | `ConsultationClosedEvent` | 상담 요약 생성 | 불필요(서버 내부) | 작성완료 | 유능한 |  |
 | [INT-02](internal.md#int-02-ai-게이트웨이) | 내부 | INTERNAL | `AiGateway.reply()` | AI 게이트웨이 | 불필요(서버 내부) | 작성완료 | 심소민 | 타임아웃 10초·mock |
 

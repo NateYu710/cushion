@@ -72,8 +72,7 @@
     "totalElements": 3,
     "totalPages": 1,
     "hasNext": false
-  },
-  "errorCode": null
+  }
 }
 ```
 
@@ -93,9 +92,9 @@
 
 | 상황 | 응답 코드 | 메시지 |
 | --- | --- | --- |
-| 로그인하지 않은 사용자 | 401 Unauthorized (AUTH_REQUIRED) | 로그인이 필요합니다. |
+| 로그인하지 않은 사용자 | 401 Unauthorized (UNAUTHORIZED) | 로그인이 필요합니다. |
 | 상담원·관리자가 호출 | 403 Forbidden (ACCESS_DENIED) | 접근 권한이 없습니다. |
-| type·page·size 값 오류 | 400 Bad Request (INVALID_PARAMETER) | 입력 값을 확인해주세요. |
+| type·page·size 값 오류 | 400 Bad Request (INVALID_INPUT) | 입력 값을 확인해주세요. |
 
 ---
 
@@ -143,8 +142,7 @@
       { "violationCount": 2, "suspendDays": 30, "orMore": false },
       { "violationCount": 3, "suspendDays": 90, "orMore": true }
     ]
-  },
-  "errorCode": null
+  }
 }
 ```
 
@@ -165,7 +163,7 @@
 
 | 상황 | 응답 코드 | 메시지 |
 | --- | --- | --- |
-| 로그인하지 않은 사용자 | 401 Unauthorized (AUTH_REQUIRED) | 로그인이 필요합니다. |
+| 로그인하지 않은 사용자 | 401 Unauthorized (UNAUTHORIZED) | 로그인이 필요합니다. |
 | 상담원·관리자가 호출 | 403 Forbidden (ACCESS_DENIED) | 접근 권한이 없습니다. |
 
 ---
@@ -238,14 +236,13 @@
       "totalPages": 3,
       "hasNext": true
     }
-  },
-  "errorCode": null
+  }
 }
 ```
 
 - stats는 같은 기간 필터를 따른다. 평균 상담 시간은 accepted_at부터 closed_at까지, 폭언 자동 종료는 내가 맡은 TERMINATED 상담 수다.
 - hasViolationHistory는 고객의 위반이 1건 이상이면 true다(위반 이력 배지). 폭언 원문은 내려주지 않는다.
-- abuseCount는 최근 상담의 폭언 원문(ABUSE_LOG) 건수다.
+- abuseCount는 최근 상담의 폭언 원문(ABUSE_LOG) 건수다. HIS-04·05·06의 abuseCount는 MESSAGE.abuse_status가 ABUSIVE인 메시지 수다. 지금은 폭언 한 건에 둘을 함께 저장한다.
 - 정렬: 최근 상담 일시 내림차순.
 
 ### Status Code
@@ -261,7 +258,7 @@
 
 | 상황 | 응답 코드 | 메시지 |
 | --- | --- | --- |
-| 로그인하지 않은 사용자 | 401 Unauthorized (AUTH_REQUIRED) | 로그인이 필요합니다. |
+| 로그인하지 않은 사용자 | 401 Unauthorized (UNAUTHORIZED) | 로그인이 필요합니다. |
 | 고객·관리자가 호출 | 403 Forbidden (ACCESS_DENIED) | 접근 권한이 없습니다. |
 | 시작일이 종료일보다 늦거나 기간이 366일 초과 | 400 Bad Request (INVALID_PERIOD) | 조회 기간을 다시 선택해주세요. |
 
@@ -323,8 +320,7 @@
     "totalElements": 2,
     "totalPages": 1,
     "hasNext": false
-  },
-  "errorCode": null
+  }
 }
 ```
 
@@ -341,7 +337,7 @@
 
 | 상황 | 응답 코드 | 메시지 |
 | --- | --- | --- |
-| 로그인하지 않은 사용자 | 401 Unauthorized (AUTH_REQUIRED) | 로그인이 필요합니다. |
+| 로그인하지 않은 사용자 | 401 Unauthorized (UNAUTHORIZED) | 로그인이 필요합니다. |
 | 고객·관리자가 호출 | 403 Forbidden (ACCESS_DENIED) | 접근 권한이 없습니다. |
 | 기간 오류 | 400 Bad Request (INVALID_PERIOD) | 조회 기간을 다시 선택해주세요. |
 
@@ -407,8 +403,7 @@
     "totalElements": 120,
     "totalPages": 6,
     "hasNext": true
-  },
-  "errorCode": null
+  }
 }
 ```
 
@@ -429,7 +424,7 @@
 
 | 상황 | 응답 코드 | 메시지 |
 | --- | --- | --- |
-| 로그인하지 않은 사용자 | 401 Unauthorized (AUTH_REQUIRED) | 로그인이 필요합니다. |
+| 로그인하지 않은 사용자 | 401 Unauthorized (UNAUTHORIZED) | 로그인이 필요합니다. |
 | 고객·상담원이 호출 | 403 Forbidden (ACCESS_DENIED) | 접근 권한이 없습니다. |
 | 기간 오류 | 400 Bad Request (INVALID_PERIOD) | 조회 기간을 다시 선택해주세요. |
 | 결과 없음 | 200 OK (content 빈 배열) | 조건에 맞는 상담 이력이 없습니다. |
@@ -456,7 +451,7 @@
 | 역할 | 조회 가능 상담 | 폭언 메시지 content |
 | --- | --- | --- |
 | CUSTOMER | customer_id = 본인 | 본인이 보낸 원문(ABUSE_LOG 조인, 정책 6장) |
-| AGENT | agent_id = 본인 | 마스킹본(MESSAGE.content) |
+| AGENT | agent_id = 본인 | 마스킹본(MESSAGE.content). AI 상담 중 메시지는 판정하지 않아 폭언도 그대로 보인다 |
 | ADMIN | 전체 | 마스킹본. 원문은 제재 상세에서만 열람 |
 
 ### Request Header
@@ -508,7 +503,7 @@
         "content": "수도요금 납부 방법 알려주세요",
         "abuseStatus": null,
         "warningNo": null,
-        "createdAt": "2026-11-12T14:20:05.120"
+        "createdAt": "2026-11-12T14:20:05"
       },
       {
         "messageId": 9008,
@@ -517,11 +512,10 @@
         "content": "*** 왜 이렇게 늦어요",
         "abuseStatus": "ABUSIVE",
         "warningNo": 1,
-        "createdAt": "2026-11-12T14:26:41.502"
+        "createdAt": "2026-11-12T14:26:41"
       }
     ]
-  },
-  "errorCode": null
+  }
 }
 ```
 
@@ -531,6 +525,8 @@
 - warningNo는 이 상담에서 몇 번째 경고인지다(WARNING을 created_at 순으로 번호). ABUSIVE · 경고 1 배지에 쓴다.
 - summaryStatus는 DONE(요약 있음) 또는 NONE(요약 실패, 요약 필드는 "요약 없음")이다. 요약이 없어도 메시지는 조회된다.
 - AI 메시지의 senderName은 "AI", 시스템 메시지는 "시스템"이다.
+
+**예정:** Cushion에서는 폭언 메시지 전체를 가리고 정리한 요청(`request_summary`)을 함께 보여준다. AI 상담 중 폭언도 가린다. 그러면 abuseCount에 경고와 관계없는 AI 상담 폭언이 섞이므로, 상담 단계(`chat_stage`)로 나눌지 HIS-03 ~ 07에서 함께 정한다. ([ai-design.md 8장](../ai-design.md#8-지금-코드와-다른-곳))
 
 ### Status Code
 
@@ -546,10 +542,10 @@
 
 | 상황 | 응답 코드 | 메시지 |
 | --- | --- | --- |
-| 로그인하지 않은 사용자 | 401 Unauthorized (AUTH_REQUIRED) | 로그인이 필요합니다. |
-| 다른 고객의 상담, 다른 상담원이 맡은 상담 | 403 Forbidden (ACCESS_DENIED) | 접근 권한이 없습니다. |
-| 없는 상담 ID | 404 Not Found (CONSULTATION_NOT_FOUND) | 상담을 찾을 수 없습니다. |
-| 아직 종료되지 않은 상담 | 409 Conflict (CONSULTATION_NOT_CLOSED) | 진행 중인 상담입니다. 상담 화면에서 확인해주세요. |
+| 로그인하지 않은 사용자 | 401 Unauthorized (UNAUTHORIZED) | 로그인이 필요합니다. |
+| 다른 고객의 상담, 다른 상담원이 맡은 상담 | 403 Forbidden (CHAT_ACCESS_DENIED) | 접근 권한이 없습니다. |
+| 없는 상담 ID | 404 Not Found (CHAT_NOT_FOUND) | 상담을 찾을 수 없습니다. |
+| 아직 종료되지 않은 상담 | 409 Conflict (CHAT_NOT_CLOSED) | 진행 중인 상담입니다. 상담 화면에서 확인해주세요. |
 
 ---
 
@@ -617,8 +613,7 @@
         "status": "SUSPENDED"
       }
     ]
-  },
-  "errorCode": null
+  }
 }
 ```
 
@@ -651,7 +646,7 @@
 
 | 상황 | 응답 코드 | 메시지 |
 | --- | --- | --- |
-| 로그인하지 않은 사용자 | 401 Unauthorized (AUTH_REQUIRED) | 로그인이 필요합니다. |
+| 로그인하지 않은 사용자 | 401 Unauthorized (UNAUTHORIZED) | 로그인이 필요합니다. |
 | 고객·상담원이 호출 | 403 Forbidden (ACCESS_DENIED) | 접근 권한이 없습니다. |
-| period 값 오류 | 400 Bad Request (INVALID_PARAMETER) | 입력 값을 확인해주세요. |
+| period 값 오류 | 400 Bad Request (INVALID_INPUT) | 입력 값을 확인해주세요. |
 | 집계 데이터 없음 | 200 OK (0건, 비율 null) | 집계할 데이터가 없습니다. |

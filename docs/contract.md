@@ -2,27 +2,28 @@
 
 > 두 명 이상이 같이 쓰는 값과 형식을 모은 문서다. enum, URL, 응답 형식, errorCode, 종료 처리, 내부 이벤트, WebSocket 메시지가 여기 있다.
 > 각 API의 요청·응답 상세는 [api/](api/README.md), 동작 규칙과 숫자 기준은 [policy.md](policy.md)를 본다.
+> 아래 값은 지금 코드의 약속이다. Cushion에서 바뀔 값은 맨 아래 [예정](#예정-cushion에서-바뀔-값)에 따로 적었다.
 > 여기 있는 값은 혼자 바꾸지 않는다. 바꿔야 하면 아래 「확정 필요」에 올리고 Daily Scrum(09:30, 17:20)에서 정한다.
 
 ## 확정 필요
 
-문서끼리 값이 달라 개발 전에 하나로 정해야 하는 항목이다. **제안값은 확정이 아니다.** 확정되면 상태를 바꾸고, 제안과 다른 쪽 문서를 같은 PR에서 고친다.
+문서끼리 값이 달라 개발 전에 하나로 정해야 하는 항목이다. **제안값은 확정이 아니다.** 확정되면 상태를 바꾸고, 제안과 다른 쪽 문서를 같은 PR에서 고친다. 「코드에 반영됨」은 제안값대로 이미 구현된 항목이다. (2026-12-30 확인)
 
 | ID | 항목 | 지금 문서 상태 | 제안 | 영향 | 상태 |
 | --- | --- | --- | --- | --- | --- |
-| D-01 | 상담 상태 이름 | policy·chat.md: `AI_CHAT`, `IN_PROGRESS` / customer-chat.md·코드 컨벤션: `BOT`, `ACTIVE` | `AI_CHAT`, `QUEUED`, `IN_PROGRESS`, `CLOSED`, `TERMINATED` (정책서 기준, customer-chat.md만 고치면 됨) | 전원 | 제안 |
+| D-01 | 상담 상태 이름 | policy·chat.md: `AI_CHAT`, `IN_PROGRESS` / customer-chat.md·코드 컨벤션: `BOT`, `ACTIVE` | `AI_CHAT`, `QUEUED`, `IN_PROGRESS`, `CLOSED`, `TERMINATED` (정책서 기준, customer-chat.md만 고치면 됨) | 전원 | 코드에 반영됨 |
 | D-02 | URL 접두사 | auth·admin·history·moderation: `/api/...` / chat·customer-chat: `/api/v1/...` | `/api`로 통일 (`v1` 제거) | 정혜영, 심소민 | 확정 |
-| D-03 | 상담 리소스 경로 | chat·customer-chat: `/chats/{chatId}` / history·moderation: `/consultations/{consultationId}` | URL은 `chats/{chatId}`로 통일. HIS-06, MOD-05~07, 목록 API(`/me/consultations`, `/admin/consultations`)를 `chats`로 바꾼다. Java·DB 이름은 `Consultation` 그대로 | 유능한, 한수민 | 제안 |
-| D-04 | 종료 사유·주체 코드 | internal.md: `NORMAL`·`QUEUE_CANCEL`·`ABUSE_AUTO`·`ABUSE_MANUAL` / moderation.md: `ABUSE_THRESHOLD_EXCEEDED`, 자유 문장 / chat.md: `AGENT_CLOSED`(예시) | internal.md 기준 4개 (아래 [종료 처리](#종료-처리)) | 정혜영, 한수민, 유능한 | 제안 |
-| D-05 | 메시지 발신자 | chat.md·customer-chat.md(CUS-02)·HIS-06 코드: `AI` / schema.sql CHECK(`ck_message_sender_type`): `CUSTOMER`, `AGENT`, `AI`, `SYSTEM` | `CUSTOMER`, `AGENT`, `AI`, `SYSTEM` (DB 제약 기준. `BOT`은 DB에 저장되지 않는다). AI·시스템 메시지의 `sender_id`는 NULL (schema.sql에서 NULL 허용) | 심소민, 정혜영, 유능한 | 제안 |
-| D-06 | errorCode 이름 | `UNAUTHORIZED`/`AUTH_REQUIRED`, `FORBIDDEN_ROLE`/`ACCESS_DENIED`, `CHAT_NOT_FOUND`/`CONSULTATION_NOT_FOUND`, `CHAT_CLOSED`/`CHAT_ALREADY_CLOSED`, `INVALID_INPUT`/`INVALID_PARAMETER`이 섞여 있음. auth·policy·sanction·faq·chat 문서는 errorCode가 없음 | 아래 [errorCode](#errorcode) 표로 통일 | 전원 | 제안 |
-| D-07 | 종료 시각 컬럼 | customer-chat.md·코드 컨벤션: `ended_at` / moderation·history: `closed_at` | `closed_at` (`closed_by`, `close_reason`과 이름을 맞춤) | 유능한 (ERD) | 제안 |
-| D-08 | 수동 경고·수동 종료 | policy.md: 수동 경고도 1회로 세고, 폭언 사유 수동 종료는 위반 1회 / moderation.md: 정책 확정 전까지 보류 | policy.md 기준으로 구현 | 한수민 | 제안 |
+| D-03 | 상담 리소스 경로 | chat·customer-chat: `/chats/{chatId}` / history·moderation: `/consultations/{consultationId}` | URL은 `chats/{chatId}`로 통일. HIS-06, MOD-05~07, 목록 API(`/me/consultations`, `/admin/consultations`)를 `chats`로 바꾼다. Java·DB 이름은 `Consultation` 그대로 | 유능한, 한수민 | 제안. 일부만 반영됨 (MOD-05, HIS-06은 `/api/consultations`, 목록은 `consultations`를 쓴다) |
+| D-04 | 종료 사유·주체 코드 | internal.md: `NORMAL`·`QUEUE_CANCEL`·`ABUSE_AUTO`·`ABUSE_MANUAL` / moderation.md: `ABUSE_THRESHOLD_EXCEEDED`, 자유 문장 / chat.md: `AGENT_CLOSED`(예시) | internal.md 기준 4개 (아래 [종료 처리](#종료-처리)) | 정혜영, 한수민, 유능한 | 코드에 반영됨 |
+| D-05 | 메시지 발신자 | chat.md·customer-chat.md(CUS-02)·HIS-06 코드: `AI` / schema.sql CHECK(`ck_message_sender_type`): `CUSTOMER`, `AGENT`, `AI`, `SYSTEM` | `CUSTOMER`, `AGENT`, `AI`, `SYSTEM` (DB 제약 기준. `BOT`은 DB에 저장되지 않는다). AI·시스템 메시지의 `sender_id`는 NULL (schema.sql에서 NULL 허용) | 심소민, 정혜영, 유능한 | 코드에 반영됨 |
+| D-06 | errorCode 이름 | `UNAUTHORIZED`/`AUTH_REQUIRED`, `FORBIDDEN_ROLE`/`ACCESS_DENIED`, `CHAT_NOT_FOUND`/`CONSULTATION_NOT_FOUND`, `CHAT_CLOSED`/`CHAT_ALREADY_CLOSED`, `INVALID_INPUT`/`INVALID_PARAMETER`이 섞여 있음. auth·policy·sanction·faq·chat 문서는 errorCode가 없음 | 아래 [errorCode](#errorcode) 표로 통일 | 전원 | 코드에 반영됨 |
+| D-07 | 종료 시각 컬럼 | customer-chat.md·코드 컨벤션: `ended_at` / moderation·history: `closed_at` | `closed_at` (`closed_by`, `close_reason`과 이름을 맞춤) | 유능한 (ERD) | 코드에 반영됨 |
+| D-08 | 수동 경고·수동 종료 | policy.md: 수동 경고도 1회로 세고, 폭언 사유 수동 종료는 위반 1회 / moderation.md: 정책 확정 전까지 보류 | policy.md 기준으로 구현 | 한수민 | 제안. MOD-06·07은 아직 구현하지 않음 |
 | D-09 | 폭언 종료 이벤트 | INT-01: 모든 종료는 `ConsultationClosedEvent` 발행 / MOD-03: `AbuseConsultationTerminatedEvent`만 적혀 있음 | 폭언 종료도 `ConsultationClosedEvent`만 발행한다. 위반·정지(MOD-04)는 이벤트 대신 종료 트랜잭션 안에서 `SanctionService`를 직접 호출하고, `AbuseConsultationTerminatedEvent`는 만들지 않는다 (아래 [내부 이벤트](#내부-이벤트)) | 한수민, 유능한 | 확정 |
-| D-10 | WebSocket 규격 | chat.md API-005 「팀 확인 필요 사항」 12개 미정 (인증, 구독 경로, 오류 전달 등). 고객 대기 화면이 수락을 알 방법이 없음 | 아래 [WebSocket](#websocket) 제안. **WBS 기한 11/11** | 정혜영, 한수민, 장건웅 | 제안 |
+| D-10 | WebSocket 규격 | chat.md API-005 「팀 확인 필요 사항」 12개 미정 (인증, 구독 경로, 오류 전달 등). 고객 대기 화면이 수락을 알 방법이 없음 | 아래 [WebSocket](#websocket) 제안. **WBS 기한 11/11** | 정혜영, 한수민, 장건웅 | 코드에 반영됨 |
 | D-11 | 프론트 라우트 | 화면 설계서: `/customer/consultations/:id/chat` 등 / 실제 코드: `/customer/chat`, `/customer/live`, `/admin/policy` | 아래 [화면 라우트](#화면-라우트) 표를 기준으로 확정 | 장건웅 (라우팅), 화면 담당 전원 | 제안 |
 | D-12 | AI 호출 기록 | NFR-010: Won't / INT-02: `ai_call_log` 테이블에 저장 | `ai_call_log` 테이블 만들지 않음. 호출 결과는 서버 로그로만 남긴다 (NFR-010 Won't 유지) | 심소민, 유능한 | 확정 (11/13) |
-| D-13 | AI 게이트웨이 위치 | 백엔드 패키지에 자리가 없음 (`faq/`만 있음) | `com.safedesk.ai` 패키지 추가 (게이트웨이·목업), FAQ 매칭은 `faq/` | 심소민 | 제안 |
+| D-13 | AI 게이트웨이 위치 | 백엔드 패키지에 자리가 없음 (`faq/`만 있음) | `com.safedesk.ai` 패키지 추가 (게이트웨이·목업), FAQ 매칭은 `faq/` | 심소민 | 코드에 반영됨 |
 
 정리하면서 고친 것 (팀 확인만 필요):
 
@@ -70,7 +71,7 @@
 
 ## errorCode
 
-D-06 제안 목록이다. 도메인 공통 코드를 먼저 쓰고, 상담 관련은 `CHAT_` 접두사를 쓴다.
+D-06에서 정한 목록이다. 기준은 코드의 `ErrorCode`다. 도메인 공통 코드를 먼저 쓰고, 상담 관련은 `CHAT_` 접두사를 쓴다.
 
 | errorCode | HTTP | 메시지 | 대체되는 이름 |
 | --- | --- | --- | --- |
@@ -80,6 +81,7 @@ D-06 제안 목록이다. 도메인 공통 코드를 먼저 쓰고, 상담 관�
 | INVALID_PERIOD | 400 | 조회 기간을 다시 선택해주세요. | |
 | LOGIN_FAILED | 401 | 아이디 또는 비밀번호가 올바르지 않습니다. | (auth.md에 코드 없음) |
 | DUPLICATE_LOGIN_ID | 409 | 이미 사용 중인 아이디입니다. | (auth.md에 코드 없음) |
+| MEMBER_NOT_FOUND | 404 | 회원을 찾을 수 없습니다. | |
 | MEMBER_INACTIVE | 403 | 사용할 수 없는 계정입니다. | (auth.md 로그인·토큰 재발급의 INACTIVE 회원) |
 | CUSTOMER_SANCTIONED | 403 | 상담 중 폭언으로 이용이 정지되었습니다. {releaseAt}에 해제됩니다. | |
 | CHAT_NOT_FOUND | 404 | 상담을 찾을 수 없습니다. | CONSULTATION_NOT_FOUND |
@@ -92,9 +94,17 @@ D-06 제안 목록이다. 도메인 공통 코드를 먼저 쓰고, 상담 관�
 | AGENT_RECOVERING | 409 | 휴식 시간입니다. 잠시 후 수락해주세요. | (chat.md에 코드 없음) |
 | CHAT_NOT_ACTIVE | 409 | 상담원과 상담 중인 상담이 아닙니다. | |
 | CHAT_CLOSED | 409 | 종료된 상담입니다. | CHAT_ALREADY_CLOSED |
+| CHAT_NOT_CLOSED | 409 | 진행 중인 상담입니다. 상담 화면에서 확인해주세요. | CONSULTATION_NOT_CLOSED |
 | INVALID_POLICY_VALUE | 400 | 경고 발송 기준과 자동 종료 기준은 1~5회, 정지 기간은 1~365일로 입력해주세요. | (policy API에 코드 없음) |
+| SANCTION_NOT_FOUND | 404 | 제재 정보를 찾을 수 없습니다. | |
+| SANCTION_NOT_RELEASABLE | 409 | 이미 해제되었거나 기간이 끝난 제재입니다. | |
+| RELEASE_REASON_REQUIRED | 400 | 해제 사유를 입력해주세요. | |
+| VIOLATION_NOT_FOUND | 404 | 위반 정보를 찾을 수 없습니다. | |
+| NOT_FOUND | 404 | 요청한 주소를 찾을 수 없습니다. | |
+| METHOD_NOT_ALLOWED | 405 | 지원하지 않는 요청 방식입니다. | |
+| INTERNAL_SERVER_ERROR | 500 | 서버 오류가 발생했습니다. 잠시 후 다시 시도해주세요. | |
 
-`INVALID_REASON`, `SANCTION_POLICY_NOT_FOUND`, `WARNING_SAVE_FAILED`처럼 한 API에서만 쓰는 코드는 각 API 문서에 둔다.
+`INVALID_REASON`처럼 아직 구현하지 않은 API에서만 쓰는 코드는 그 API 문서에 둔다.
 
 ## Enum
 
@@ -105,13 +115,13 @@ D-06 제안 목록이다. 도메인 공통 코드를 먼저 쓰고, 상담 관�
 | Role | `CUSTOMER`, `AGENT`, `ADMIN` (계정당 1개) |
 | MemberStatus | `ACTIVE`, `INACTIVE` (INACTIVE는 로그인 불가. 이용정지는 회원 상태가 아니다) |
 
-### 상담 상태 `ConsultationStatus` (D-01 제안값)
+### 상담 상태 `ConsultationStatus` (D-01)
 
 | 값 | 의미 | 다음 상태 | 바꾸는 API |
 | --- | --- | --- | --- |
 | AI_CHAT | AI 응대 중 | QUEUED, CLOSED | CUS-03 handoff, CUS-04 cancel |
 | QUEUED | 상담원 대기 | IN_PROGRESS, CLOSED | API-002 accept, CUS-04 cancel |
-| IN_PROGRESS | 상담원과 상담 중 | CLOSED, TERMINATED | API-006 close, MOD-03 자동 종료, MOD-07 수동 강제 종료 |
+| IN_PROGRESS | 상담원과 상담 중 | CLOSED, TERMINATED | API-006 close, MOD-03 자동 종료, MOD-07 수동 강제 종료(미구현) |
 | CLOSED | 정상 종료 | 없음 | |
 | TERMINATED | 폭언 종료 | 없음 | |
 
@@ -140,12 +150,12 @@ D-06 제안 목록이다. 도메인 공통 코드를 먼저 쓰고, 상담 관�
 | --- | --- | --- |
 | AnswerSource | `AI`, `FAQ_FALLBACK`, `NO_ANSWER` | CUS-02 응답 |
 | HandoffReason | `CUSTOMER_REQUEST`, `NO_FAQ_MATCH`, `REPEATED_QUESTION` | CUS-02 응답 |
-| AiMockMode | `NORMAL`, `DELAY`, `ERROR` | `ai.mock.mode`, CUS-05 |
+| AiMockMode | `NORMAL`, `DELAY`, `ERROR` | `ai.mock.mode` 설정 (CUS-05는 구현하지 않음) |
 | AiFailureType | `TIMEOUT`, `ERROR` | AiResult (INT-02) |
 
 ## 종료 처리
 
-상담을 끝내는 API는 세 개다. 누가 어떤 상태에서 끝내는지에 따라 나눈다. (D-04 제안값)
+상담을 끝내는 길은 넷이다. 누가 어떤 상태에서 끝내는지에 따라 나눈다. (D-04) 이 중 MOD-07은 아직 구현하지 않았다.
 
 | 상황 | API | 담당 | 이전 상태 | status | close_reason | closed_by | 이벤트 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -171,9 +181,9 @@ D-06 제안 목록이다. 도메인 공통 코드를 먼저 쓰고, 상담 관�
 
 ## WebSocket
 
-D-10 제안값이다. chat.md API-005의 미정 12개를 이 표로 정리한다.
+D-10에서 정한 규격이고 지금 코드와 같다.
 
-| 항목 | 제안 |
+| 항목 | 내용 |
 | --- | --- |
 | 연결 | `ws://{host}/ws` (프론트 `NEXT_PUBLIC_WS_URL`), STOMP |
 | 인증 | STOMP `CONNECT` 프레임 헤더에 `Authorization: Bearer {token}`. 브라우저 WebSocket은 HTTP 헤더를 못 붙이기 때문 (장건웅) |
@@ -196,7 +206,7 @@ D-10 제안값이다. chat.md API-005의 미정 12개를 이 표로 정리한다
 | CONSULTATION_CLOSED | 정상 종료 | 정혜영 API-006 | consultationId, status, closedBy, closedAt |
 | CONSULTATION_TERMINATED | 폭언 종료 | 한수민 MOD-03·07 | consultationId, status, reason, closedAt, suspendDays, suspendEndAt |
 
-`CONSULTATION_ACCEPTED`, `CONSULTATION_CLOSED`는 아직 어느 문서에도 없다. 제안으로 추가했다. 고객 대기 화면(SCR-006)은 처음 연결할 때 `QUEUED`인 상담을 구독하고, 이 이벤트를 받으면 채팅 화면으로 넘어간다.
+고객 대기 화면(SCR-006)은 처음 연결할 때 `QUEUED`인 상담을 구독하고, 이 이벤트를 받으면 채팅 화면으로 넘어간다.
 
 D-03 확정 전에는 문서마다 경로가 다르니 주의한다. 위 경로는 `/api/chats` 기준이다.
 
@@ -222,8 +232,27 @@ D-11 확정용 표다. 왼쪽은 화면 설계서, 오른쪽은 지금 `frontend
 | SCR-014 제재 상세 | `/admin/sanctions/:id` | `/admin/sanctions/[id]` | 장건웅 |
 | SCR-015 정책 관리 | `/admin/policies` | `/admin/policy` | 장건웅 |
 | SCR-016 상담 이력 목록 | `/agent/history`, `/admin/history` | 둘 다 있음 | 유능한 |
-| SCR-017 상담 상세 | `/customer·agent·admin/history/:id` | `/admin/history/[id]`만 있음 | 유능한 |
+| SCR-017 상담 상세 | `/customer·agent·admin/history/:id` | `/agent/history/[id]`, `/admin/history/[id]` (고객은 이력 카드를 펼쳐 봄) | 유능한 |
 | SCR-018 통계 대시보드 | `/admin/statistics` | 없음 (SCR-012에 합칠지 결정) | 유능한 |
 | SCR-019 내 상담 이력 | `/customer/history` | `/customer/history` | 유능한 |
 
 제안: 지금 있는 페이지 이름을 그대로 쓰고, 상담 번호는 쿼리로 넘긴다 (`/customer/live?chatId=12`). 새로고침해도 상담을 다시 찾을 수 있다. `/admin/policy`는 그대로 둔다.
+
+## 예정: Cushion에서 바뀔 값
+
+아직 코드에 없다. 구현하는 PR에서 위 표로 옮긴다. 자세한 설계는 [ai-design.md](ai-design.md)에 있다.
+
+| 항목 | 지금 | 바뀔 값 |
+| --- | --- | --- |
+| AbuseStatus | `NORMAL`, `ABUSIVE` | `PENDING`(판정 중) 추가 |
+| HandoffReason | `CUSTOMER_REQUEST`, `NO_FAQ_MATCH`, `REPEATED_QUESTION` | `NO_FAQ_MATCH` → `NO_EVIDENCE`, `AI_FAILED` 추가 |
+| AnswerSource | `AI`, `FAQ_FALLBACK`, `NO_ANSWER` | 응답에서 뺀다. 프론트는 지금도 쓰지 않는다 |
+| CUS-02 응답 | `answerSource`, `faqId` 등 | `sourceDoc`(참고한 정책 문서), `abuseNotice`(폭언 안내) 추가 |
+| AI 실패 | `200` + 키워드 FAQ 답변 | `200` + 상담원 연결 제안 (`AI_FAILED`) |
+| AiMockMode | 서버 실행에 사용 | 자동 테스트에서만 사용 |
+| AiGateway | `reply()` | `moderate()`, `reply()`, `handoff()` |
+| 상담원에게 가는 폭언 메시지 | 욕 단어만 `***` | 메시지 전체를 가리고 `request_summary`를 함께 보냄 |
+| WebSocket | 판정한 뒤 `MESSAGE` 한 번 | 판정 전과 판정 후 두 번 알림. 형식은 정하지 않음 ([ai-design.md 9장](ai-design.md#9-구현하기-전에-정할-것)) |
+| 폭언 종류, 상담 단계 | 없음 | `abuse_log.abuse_type`, `abuse_log.chat_stage`. 저장할 값은 정하지 않음 |
+
+SenderType은 바뀌지 않는다. AI가 보낸 메시지는 계속 `AI`다. 노션 예시에는 `BOT`으로 적힌 곳이 있지만 DB 제약에 맞는 값은 `AI`다.

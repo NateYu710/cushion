@@ -73,7 +73,8 @@
     "page": 0,
     "size": 20,
     "totalElements": 4,
-    "totalPages": 1
+    "totalPages": 1,
+    "hasNext": false
   }
 }
 ```
@@ -361,7 +362,9 @@
 }
 ```
 
-classification은 정책상 정상/폭언 두 가지라 여기에는 항상 ABUSIVE만 나온다. detectedBy는 KEYWORD(금칙어) 또는 AGENT(상담원 수동 경고)다.
+classification은 정책상 정상/폭언 두 가지라 여기에는 항상 ABUSIVE만 나온다. detectedBy는 KEYWORD(금칙어) 또는 AGENT(상담원 수동 경고)다. 수동 경고(MOD-06)는 아직 구현하지 않아 AGENT는 나오지 않는다.
+
+**예정:** Cushion에서는 메시지마다 폭언 종류, 판정 이유, 발생 단계(AI 상담·상담원 채팅)를 함께 준다. AI가 판정한 메시지를 나타낼 `detectedBy` 값도 필요하다. (REQ-026, 035, [ai-design.md](../ai-design.md#7-db-변경))
 
 ### Status Code
 

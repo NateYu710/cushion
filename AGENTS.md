@@ -1,8 +1,11 @@
-# SafeDesk 작업 규칙
+# Cushion 작업 규칙
 
 AI 코딩 도구가 작업할 때마다 읽는 문서다. 여기에는 규칙만 두고, 자세한 내용은 링크한 문서를 본다.
 
-SafeDesk는 AI가 1차로 응대하고, 상담원과의 실시간 상담에서 폭언을 감지해 경고·종료·이용정지까지 처리하는 상담원 보호 서비스다.
+Cushion은 폭언은 가리고 고객의 요청만 상담원에게 전하는 AI 상담 서비스다. 팀 프로젝트 SafeDesk를 발전시키고 있다.
+
+- **지금 코드는 SafeDesk 상태다.** AI 답변은 목업이고 폭언은 금칙어로만 잡는다. Cushion에서 바뀔 내용은 [docs/ai-design.md](docs/ai-design.md)에 있다.
+- 제품 이름만 Cushion이다. 저장소, 폴더, 패키지(`com.safedesk`), DB(`safedesk`) 이름은 그대로 `safedesk`를 쓴다. 시키지 않았으면 바꾸지 않는다.
 
 ## 먼저 읽을 문서
 
@@ -13,10 +16,11 @@ SafeDesk는 AI가 1차로 응대하고, 상담원과의 실시간 상담에서 �
 | [docs/contract.md](docs/contract.md) | 상태값, 응답 형식, errorCode, WebSocket 메시지를 다룰 때 |
 | [docs/policy.md](docs/policy.md) | 경고·종료·정지 기준, 권한을 다룰 때 |
 | [docs/api/](docs/api/README.md) | API를 만들거나 고칠 때 |
-| [docs/ai-design.md](docs/ai-design.md) | AI 기능을 다룰 때. 「정해진 것」과 「제안」을 구분해서 읽는다 |
+| [docs/ai-design.md](docs/ai-design.md) | AI 기능을 다룰 때. 아직 코드에 없는 설계다. 9장의 질문은 정해지지 않았다 |
+| [wiki/](docs/ai-design.md#2-ai가-읽는-문서) | AI가 읽는 판정 기준, 답변 규칙, 가상 통신사 정책 문서를 고칠 때 |
 | [frontend/AGENTS.md](frontend/AGENTS.md) | `frontend/` 코드를 쓰기 전에 반드시 |
 
-문서와 코드가 다르면 한쪽으로 짐작해서 맞추지 말고, 어긋난 곳을 알린다.
+문서에 「예정」이라고 적힌 것은 아직 코드에 없다. 그 밖에 문서와 코드가 다르면 한쪽으로 짐작해서 맞추지 말고, 어긋난 곳을 알린다.
 
 ## 폴더 구조
 
@@ -34,7 +38,8 @@ backend/src/main/java/com/safedesk/
   sanction/    위반, 이용정지, 제재 정책
 backend/src/main/resources/db/schema.sql   테이블과 시드 데이터
 frontend/app/  화면 (customer, agent, admin, login, signup)
-docs/          개발 문서
+docs/          개발 문서 (사람이 읽는다)
+wiki/          AI가 읽는 문서 (abuse, answer, policy). 읽는 서버는 아직 없다
 ```
 
 ## 명령
@@ -65,18 +70,28 @@ docs/          개발 문서
 ### 상담원 보호
 
 - 폭언 원문은 `abuse_log`에만 저장한다. 상담원에게 가는 REST 응답과 WebSocket 메시지에는 넣지 않는다.
+- AI 상담 중 고객 메시지는 지금 가리지 않은 채 상담원에게 보인다. 이 부분을 고칠 때는 ai-design.md 3장을 따른다.
 - 고객이 보낸 문장, AI 답변, 폭언 원문을 로그에 남기지 않는다.
 - 권한과 이용정지는 화면에서 숨기는 것으로 끝내지 않고 서버에서 검사한다.
 
 ### 백엔드
 
 - 응답은 `ApiResponse`로 감싸고, 오류는 `BusinessException`과 `ErrorCode`로 던진다.
-- AI는 `AiGateway`를 거쳐서만 부른다. AI를 기다리는 동안 DB 트랜잭션을 열어 두지 않는다. (`BotMessageService` 참고)
+- AI는 `AiGateway`를 거쳐서만 부른다. AI를 기다리는 동안 DB 트랜잭션과 행 잠금을 잡고 있지 않는다. (`BotMessageService` 참고)
 - WebSocket 메시지는 DB 커밋 뒤에 보낸다. (`ChatService.sendAfterCommit` 참고)
 - 상담 상태는 행 잠금이나 조건부 UPDATE로 바꾼다. 잠금은 트랜잭션의 첫 조회여야 한다.
+
+### AI
+
+- 금칙어로 잡은 폭언을 AI가 뒤집게 만들지 않는다. 횟수와 제재는 Java가 정한다.
+- 고객 화면에 새로운 목업 답변이나 키워드 대체 답변을 넣지 않는다.
+- 전화번호와 주민등록번호는 AI API로 보내기 전에 가린다.
+- `wiki/`에 시험 문장을 넣지 않는다. 실제 통신사의 이름이나 문구도 쓰지 않는다.
+- `wiki/policy/`의 금액과 기간은 여러 문서에 나온다. 하나를 바꾸면 나머지도 찾아 맞춘다.
 
 ### 문서와 Git
 
 - 코드를 바꾸면 관련 문서도 같은 PR에서 고친다. `contract.md`의 값은 혼자 바꾸지 않는다.
 - 브랜치는 최신 `dev`에서 만들고 PR도 `dev`로 보낸다. 커밋 메시지는 `type: 작업 내용` 형식이다.
+- 이 저장소는 팀 저장소의 포크다. PR은 `gh pr create --repo NateYu710/safedesk --base dev`처럼 대상을 적어서 연다. 원본 팀 저장소에는 올리지 않는다.
 - 비밀번호, JWT 키, API 키를 코드·문서·커밋에 넣지 않는다. 환경변수로만 받는다.

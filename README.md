@@ -1,7 +1,17 @@
-# AI 상담원 보호 및 자동 제재 플랫폼
+# Cushion
 
-FAQ 기반 Mock AI가 1차 응대하고, 상담원 연결 후 WebSocket 실시간 채팅을 제공합니다.
-상담 중 폭언은 서버에서 감지·마스킹하고 정책에 따라 경고·상담 종료·이용정지를 처리합니다.
+**거친 말은 쿠션이 받고, 상담원에겐 요청만.** 상담원이 폭언을 읽지 않고도 상담을 끝낼 수 있게 돕는 AI 상담 서비스입니다.
+팀 프로젝트 SafeDesk(AI 상담원 보호 및 자동 제재 플랫폼)를 발전시키고 있습니다. 저장소·패키지·DB 이름은 `safedesk`를 그대로 씁니다.
+
+| 구분 | 지금 되는 것 (SafeDesk) | 예정 (Cushion) |
+| --- | --- | --- |
+| AI 상담 | 키워드로 찾은 FAQ와 목업 AI가 답변 | FAQ와 정책 문서를 근거로 실제 AI가 답변 |
+| 폭언 판정 | 상담원 채팅에서 금칙어로 감지 | 금칙어 + AI가 앞뒤 대화를 보고 판정 |
+| 상담원 화면 | 욕 단어만 `***`로 가림 | 메시지 전체를 가리고 고객의 요청만 표시 |
+| 경고·종료·이용정지 | 경고 1회, 2회째 종료, 7/30/90일 이용정지 | 그대로 |
+| 배포 | 로컬 실행 | 내 PC에서 Docker로 배포 |
+
+예정 기능의 설계와 순서는 [docs/ai-design.md](docs/ai-design.md), 개발 문서 목록은 [docs/README.md](docs/README.md)에 있습니다.
 
 ## 기술 스택
 
@@ -12,6 +22,7 @@ FAQ 기반 Mock AI가 1차 응대하고, 상담원 연결 후 WebSocket 실시�
 | Database | MySQL 8.x |
 | Build | Gradle Wrapper, npm 11.19.0 |
 | Runtime | Node.js 24 (LTS) |
+| AI (예정) | Python, FastAPI, Chroma. AI 회사와 모델은 비교해서 정함 |
 
 ## 실행 환경
 
@@ -20,6 +31,7 @@ FAQ 기반 Mock AI가 1차 응대하고, 상담원 연결 후 WebSocket 실시�
 | Frontend | http://localhost:3000 |
 | Backend | http://localhost:8080 |
 | MySQL | localhost:3306 |
+| AI 서버 (예정) | http://localhost:8000 |
 
 ## 실행 순서
 
@@ -82,6 +94,18 @@ npm run dev
 ```
 
 > `npm install`이 아니라 `npm ci`를 사용합니다. (`package-lock.json` 기준으로 동일한 버전 설치)
+
+### 4. 확인
+
+```
+cd backend
+.\gradlew.bat test         # 테스트. macOS / Linux는 ./gradlew test
+cd ../frontend
+npm run lint
+npm run build
+```
+
+> `DB_USERNAME`이 설정되어 있으면 동시성 테스트가 로컬 `safedesk` DB에 데이터를 넣고 지웁니다. 없으면 이 테스트는 건너뜁니다.
 
 ## 브랜치 규칙
 

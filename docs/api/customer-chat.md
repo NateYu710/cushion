@@ -5,10 +5,10 @@
 | API ID | Method | URL | 기능명 | 분류 | 인증 | 상태 | 담당자 | 비고 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | CUS-01 | POST | `/api/chats` | 상담 시작 | 상담 | 필요 (CUSTOMER) | 작성완료 | 심소민 | 정지 고객 차단 포함 |
-| CUS-02 | POST | `/api/chats/{chatId}/bot-messages` | AI 상담 메시지 전송·응답 | AI 상담 | 필요 (CUSTOMER) | 작성완료 | 심소민 | AI 실패 시 FAQ 대체 |
-| CUS-03 | PATCH | `/api/chats/{chatId}/handoff` | 상담원 연결 요청 | AI 상담 | 필요 (CUSTOMER) | 작성완료 | 심소민 | BOT → QUEUED |
+| CUS-02 | POST | `/api/chats/{chatId}/bot-messages` | AI 상담 메시지 전송·응답 | AI 상담 | 필요 (CUSTOMER) | 작성완료 | 심소민 | AI 실패 시 FAQ 대체 (예정: 상담원 연결 제안) |
+| CUS-03 | PATCH | `/api/chats/{chatId}/handoff` | 상담원 연결 요청 | AI 상담 | 필요 (CUSTOMER) | 작성완료 | 심소민 | AI_CHAT → QUEUED |
 | CUS-04 | PATCH | `/api/chats/{chatId}/cancel` | 고객 상담 종료 (AI 응대·대기 중) | 상담 | 필요 (CUSTOMER) | 작성완료 | 심소민 | ConsultationClosedEvent 발행 |
-| CUS-05 | PATCH | `/api/dev/ai-mock-mode` | AI 목업 모드 변경 | AI 상담 | 필요 (ADMIN) | 작성완료 | 심소민 | should, 시연용 |
+| CUS-05 | PATCH | `/api/dev/ai-mock-mode` | AI 목업 모드 변경 | AI 상담 | 필요 (ADMIN) | 미구현 | 심소민 | should. 실제 AI를 붙이면 만들지 않음 |
 
 ---
 
@@ -130,9 +130,9 @@ Request Body 없음. customerId는 JWT에서 꺼낸다.
 | --- | --- | --- |
 | answerSource | AI | 게이트웨이 정상 응답 |
 |  | FAQ_FALLBACK | AI 실패 또는 10초 초과 → FAQ 키워드 매칭으로 대체 |
-|  | NO_ANSWER | 맞는 FAQ 없음 → "정확한 답변을 위해 상담원을 연결해 드릴까요?" |
+|  | NO_ANSWER | 답을 주지 않고 상담원 연결을 제안함. 예: "정확한 답변을 위해 상담원을 연결해 드릴까요?" |
 | handoffReason | CUSTOMER_REQUEST | 고객이 상담원을 요청함 |
-|  | NO_FAQ_MATCH | 근거 FAQ 없음 |
+|  | NO_FAQ_MATCH | AI가 실패했고 대신할 FAQ도 없음 |
 |  | REPEATED_QUESTION | 같은 FAQ가 2회 연속 매칭됨 (Could) |
 
 ### 처리 순서
@@ -164,14 +164,28 @@ Request Body 없음. customerId는 JWT에서 꺼낸다.
 - AI 실패를 500이 아니라 200 + 대체 답변으로 준다. NFR-006과 정책 8장이 "AI 실패는 실패로 다루지 않는다"로 정했다. 500을 주면 프론트가 오류를 띄워 상담이 끊긴 것처럼 보인다.
 - 고객 메시지를 AI 호출 전에 저장한다. AI가 10초를 다 쓰고 실패해도 고객이 보낸 문장은 남아야 한다.
 - 이관 조건을 AI 호출보다 먼저 본다. 상담원을 원하는 고객에게 AI 답변을 한 번 더 보이면 불만이 쌓여 상담원에게 폭언으로 넘어간다. (AI Agent 회의록)
-- 카테고리는 처음 매칭된 FAQ로만 저장하고 덮어쓰지 않는다. 매번 덮어쓰면 마지막 질문이 상담 주제가 된다. INT-01도 "첫 고객 메시지" 기준으로 다시 매칭하므로 기준이 같아야 한다.
-- 스트리밍(SSE) 대신 완성된 답변을 주고 화면에서 한 글자씩 보인다. 목업 답변은 이미 완성된 문장이다. SSE는 기본 EventSource에 JWT 헤더를 실을 수 없어 별도 처리가 필요하다. 2차에 실제 AI로 바꿀 때 같은 URL에 `text/event-stream`을 추가한다.
+- 카테고리는 처음 매칭된 FAQ로만 저장하고 덮어쓰지 않는다. 매번 덮어쓰면 마지막 질문이 상담 주제가 된다. INT-01은 다시 매칭하지 않고 여기서 저장한 `faq_id`를 쓴다.
+- 스트리밍(SSE) 대신 완성된 답변을 주고 화면에서 한 글자씩 보인다. 목업 답변은 이미 완성된 문장이다. SSE는 기본 EventSource에 JWT 헤더를 실을 수 없어 별도 처리가 필요하다.
 - 프론트 타임아웃을 15초로 둔다. 서버가 10초에 AI를 끊고 대체 답변을 만들 시간이 필요하다.
 - 반복 판정은 "같은 FAQ 2회 연속"으로 한다. 문장을 그대로 비교하면 표현만 바꾼 같은 질문을 놓친다.
 - 봇 답변을 저장할 때 상담 행을 잠그고 상태를 다시 본다. AI를 기다리는 동안 고객이 상담원 연결이나 종료를 누를 수 있다. 다시 보지 않으면 대기 중인 상담에 AI 답변이 끼어들고, 첫 FAQ 기록이 바뀐 상태를 AI_CHAT으로 되돌려 대기열에서 빠진다.
-- 봇 메시지의 senderType은 `AI`다. message 테이블 CHECK 제약(`ck_message_sender_type`: CUSTOMER·AGENT·AI·SYSTEM)과 HIS-06이 `AI`를 쓴다. (contract.md D-05의 `BOT` 제안과 다름, 확정 필요)
+- 봇 메시지의 senderType은 `AI`다. message 테이블 CHECK 제약(`ck_message_sender_type`: CUSTOMER·AGENT·AI·SYSTEM)과 HIS-06이 `AI`를 쓴다. (contract.md D-05)
 - 상담원 연결을 제안할 때(CUSTOMER_REQUEST, REPEATED_QUESTION)는 답을 주지 않으므로 answerSource를 NO_ANSWER로 둔다.
 - 목업 AI는 NORMAL 모드에서 매칭된 FAQ 답변을 돌려준다. 맞는 FAQ가 없으면 목업 문장을 돌려준다. 시연에서 질문을 되풀이하는 문장 대신 실제 안내가 보이게 하려는 것이다.
+- 고객 메시지는 폭언을 확인하지 않고 그대로 저장한다. 상담원이 이전 대화를 볼 때(API-007, HIS-06) 폭언도 그대로 보인다.
+
+### 예정: Cushion에서 바뀔 내용
+
+아직 코드에 없다. 설계는 [ai-design.md 4장](../ai-design.md#4-ai-상담-답변)에 있다.
+
+| 항목 | 바뀔 내용 |
+| --- | --- |
+| 폭언 확인 | 고객 메시지를 금칙어와 AI(`/moderate`)로 판정한다. 폭언이면 가린 내용을 저장하고 원문은 `abuse_log`에 남긴다. 경고 횟수에는 넣지 않는다 |
+| 답변 | FAQ 전체와 정책 문서를 근거로 AI(`/reply`)가 답한다. 키워드 매칭은 쓰지 않는다 |
+| 실패 | 한 번 더 시도한다(합계 10초). 그래도 안 되면 `200`으로 상담원 연결을 제안한다. FAQ 대체 답변과 목업 답변은 없앤다 |
+| 응답 필드 | `sourceDoc`(참고한 정책 문서)과 `abuseNotice`("욕설이나 비방은 상담원에게 가려져서 전달돼요.")를 더하고 `answerSource`를 뺀다 |
+| handoffReason | `NO_FAQ_MATCH` 대신 `NO_EVIDENCE`를 쓰고 `AI_FAILED`를 더한다 |
+| 반복 판정 | 키워드 매칭 대신 AI가 답변에 쓴 `message.faq_id`로 비교한다 |
 
 ---
 
@@ -187,7 +201,7 @@ Request Body 없음. customerId는 JWT에서 꺼낸다.
 | URL | /api/chats/{chatId}/handoff |
 | 사용 화면 | SCR-005 Mock AI 상담 → SCR-006 연결 대기 |
 | 인증 필요 | 예 (CUSTOMER, 본인 상담만) |
-| 설명 | 상담을 BOT에서 QUEUED로 바꾸고 `queued_at`을 기록한다. 상담원 대기열(API-001)에 요청 시각 순으로 나타난다. `queued_at`은 INT-01의 처리 요약("상담원 연결 요청")에도 쓰인다. (REQ-007) |
+| 설명 | 상담을 AI_CHAT에서 QUEUED로 바꾸고 `queued_at`을 기록한다. 상담원 대기열(API-001)에 요청 시각 순으로 나타난다. `queued_at`은 INT-01의 처리 요약("상담원 연결 요청")에도 쓰인다. (REQ-007) |
 
 ### 요청
 
@@ -213,9 +227,9 @@ Request Body 없음.
 
 | 현재 상태 | 처리 |
 | --- | --- |
-| BOT | QUEUED로 바꾸고 `queued_at` 기록 → 200 |
+| AI_CHAT | QUEUED로 바꾸고 `queued_at` 기록 → 200 |
 | QUEUED | 바꾸지 않고 기존 `queued_at` 그대로 → 200 |
-| ACTIVE | 409 |
+| IN_PROGRESS | 409 |
 | CLOSED·TERMINATED | 409 |
 
 ### 예외 상황
@@ -234,6 +248,8 @@ Request Body 없음.
 - 이미 QUEUED면 에러 대신 200을 준다. 버튼 연타나 재시도로 두 번 오는 요청은 정상이다. 그리고 `queued_at`을 덮어쓰지 않아야 대기 순서가 뒤로 밀리지 않는다.
 - 경로 이름을 `queue`가 아니라 `handoff`로 했다. 대기열 목록 `GET /api/chats/queue`와 겹치지 않게 하기 위해서다.
 
+**예정:** 대기열에 등록한 뒤 AI(`/handoff`)로 고객의 요청을 정리해 `inquiry_summary`에 저장한다. 이 응답은 정리를 기다리지 않는다. 실패하면 비워 둔다. (REQ-038)
+
 ---
 
 ## CUS-04 고객 상담 종료 (AI 응대·대기 중)
@@ -248,7 +264,7 @@ Request Body 없음.
 | URL | /api/chats/{chatId}/cancel |
 | 사용 화면 | SCR-005 Mock AI 상담 (상담 종료 버튼), SCR-006 연결 대기 (대기 취소 버튼) |
 | 인증 필요 | 예 (CUSTOMER, 본인 상담만) |
-| 설명 | 상담원 연결 전 상담(BOT·QUEUED)을 고객이 끝낸다. 종료 사유를 기록하고 같은 트랜잭션에서 ConsultationClosedEvent를 발행한다. 상담원 연결 후(ACTIVE) 종료는 API-006이 맡는다. (REQ-013, INT-01 연계) |
+| 설명 | 상담원 연결 전 상담(AI_CHAT·QUEUED)을 고객이 끝낸다. 종료 사유를 기록하고 같은 트랜잭션에서 ConsultationClosedEvent를 발행한다. 상담원 연결 후(IN_PROGRESS) 종료는 API-006이 맡는다. (REQ-013, INT-01 연계) |
 
 ### 요청
 
@@ -265,7 +281,7 @@ Request Body 없음.
     "chatId": 12,
     "status": "CLOSED",
     "closeReason": "QUEUE_CANCEL",
-    "endedAt": "2026-11-11T10:05:00"
+    "closedAt": "2026-11-11T10:05:00"
   },
   "message": "상담이 종료되었습니다."
 }
@@ -275,15 +291,15 @@ Request Body 없음.
 
 | 현재 상태 | status | close_reason | closed_by | 이벤트 |
 | --- | --- | --- | --- | --- |
-| BOT | CLOSED | NORMAL | CUSTOMER | 발행 |
+| AI_CHAT | CLOSED | NORMAL | CUSTOMER | 발행 |
 | QUEUED | CLOSED | QUEUE_CANCEL | CUSTOMER | 발행 |
 | CLOSED·TERMINATED | 바꾸지 않음 | - | - | 발행 안 함, 현재 상태로 200 |
-| ACTIVE | 바꾸지 않음 | - | - | 409 |
+| IN_PROGRESS | 바꾸지 않음 | - | - | 409 |
 
 ```java
 // 상태 조건을 걸고 수정해 상담원 수락과 동시에 들어와도 한쪽만 성공한다
 int updated = consultationRepository.closeIfNotConnected(
-        chatId, closeReason, ClosedBy.CUSTOMER, now);  // WHERE status IN ('BOT','QUEUED')
+        chatId, closeReason, ClosedBy.CUSTOMER, now);  // WHERE status IN ('AI_CHAT','QUEUED')
 if (updated == 0) {
     throw new ChatAlreadyActiveException();
 }
@@ -310,6 +326,8 @@ publisher.publishEvent(new ConsultationClosedEvent(chatId));
 ---
 
 ## CUS-05 AI 목업 모드 변경
+
+> 구현하지 않았다. 목업 모드는 `application.yml`의 `ai.mock.mode`로만 바꾼다. Cushion에서는 목업을 자동 테스트에서만 쓰므로 이 API는 만들지 않는다. 아래는 SafeDesk 때의 명세 기록이다.
 
 ### 기본 정보
 

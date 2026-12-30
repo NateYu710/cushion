@@ -59,7 +59,7 @@
 | 필드 | 의미 |
 | --- | --- |
 | policyVersion | 정책 버전. 저장할 때마다 1씩 오른다 |
-| warningThreshold | 같은 상담에서 폭언 몇 회째에 경고를 보내는지 (경고 발송 기준) |
+| warningThreshold | 같은 상담에서 폭언 몇 회째에 경고를 보내는지 (경고 발송 기준). 저장만 되고 자동 경고에는 아직 쓰이지 않는다. 지금은 첫 폭언부터 경고한다 |
 | autoCloseThreshold | 같은 상담에서 폭언 몇 회째에 자동 종료하는지 (자동 종료 기준) |
 | suspensionDays.first / second / thirdOrMore | 누적 위반 1회 / 2회 / 3회 이상 이용정지 일수 |
 

@@ -2,12 +2,15 @@
 
 [← API 명세서 목차](README.md)
 
+> 네 API 모두 명세만 있고 아직 구현하지 않았다. FAQ는 `schema.sql`의 시드로만 넣는다.
+> 예정: 실제 AI 답변을 붙인 뒤 `faq_keyword` 테이블을 지운다. 그 뒤에 이 API를 만들면 `keywords`는 뺀다.
+
 | API ID | Method | URL | 기능명 | 인증 | 상태 | 담당자 | 비고 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| API-ADM-08 | GET | `/api/admin/faqs` | FAQ 목록 조회 | 필요 (ADMIN) | 작성완료 | 장건웅 |  |
-| API-ADM-09 | POST | `/api/admin/faqs` | FAQ 등록 | 필요 (ADMIN) | 작성완료 | 장건웅 | could |
-| API-ADM-10 | PUT | `/api/admin/faqs/{faqId}` | FAQ 수정 | 필요 (ADMIN) | 작성완료 | 장건웅 | could |
-| API-ADM-11 | DELETE | `/api/admin/faqs/{faqId}` | FAQ 삭제 | 필요 (ADMIN) | 작성완료 | 장건웅 | could |
+| API-ADM-08 | GET | `/api/admin/faqs` | FAQ 목록 조회 | 필요 (ADMIN) | 미구현 | 장건웅 |  |
+| API-ADM-09 | POST | `/api/admin/faqs` | FAQ 등록 | 필요 (ADMIN) | 미구현 | 장건웅 | could |
+| API-ADM-10 | PUT | `/api/admin/faqs/{faqId}` | FAQ 수정 | 필요 (ADMIN) | 미구현 | 장건웅 | could |
+| API-ADM-11 | DELETE | `/api/admin/faqs/{faqId}` | FAQ 삭제 | 필요 (ADMIN) | 미구현 | 장건웅 | could |
 
 ---
 
