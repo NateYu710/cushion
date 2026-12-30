@@ -30,10 +30,13 @@ public interface DashboardRepository extends Repository<Consultation, Long> {
     DashboardRows.CardRow cards(@Param("from") LocalDateTime from,
                                 @Param("to") LocalDateTime to,
                                 @Param("now") LocalDateTime now);
-    // 종료 유형 (기준: 종료 시각). AI 단독 해결률도 여기서 계산한다
+    // 종료 유형 (기준: 종료 시각). aiClosedCount 는 해결 여부와 관계없이 상담원 연결 없이 끝난 수,
+    // aiResolvedCount 는 그중 고객이 해결됐다고 답한 수(result)로 AI 단독 해결률에 쓴다
     @Query(value = """
             select count(*) as totalClosedCount,
                    sum(case when status = 'CLOSED' and queued_at is null then 1 else 0 end) as aiClosedCount,
+                   sum(case when status = 'CLOSED' and queued_at is null and result = 'RESOLVED'
+                            then 1 else 0 end) as aiResolvedCount,
                    sum(case when status = 'CLOSED' and accepted_at is not null then 1 else 0 end) as agentClosedCount,
                    sum(case when status = 'CLOSED' and queued_at is not null and accepted_at is null
                             then 1 else 0 end) as queueCanceledCount,

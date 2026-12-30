@@ -41,7 +41,7 @@ class DashboardServiceTest {
         repository = mock(DashboardRepository.class);
         service = new DashboardService(repository);
         when(repository.cards(any(), any(), any())).thenReturn(cards(0, 0, 0, 0, 0));
-        when(repository.closeTypes(any(), any())).thenReturn(closeTypes(0, null, null, null, null));
+        when(repository.closeTypes(any(), any())).thenReturn(closeTypes(0, null, null, null, null, null));
         when(repository.dailyConsultations(any(), any())).thenReturn(List.of());
         when(repository.dailyAbuse(any(), any())).thenReturn(List.of());
         when(repository.recentSanctions()).thenReturn(List.of());
@@ -89,14 +89,14 @@ class DashboardServiceTest {
     }
 
     @Test
-    @DisplayName("비율: 소수점 한 자리, AI 단독 해결률 = AI 종료 ÷ 전체 종료")
+    @DisplayName("비율: 소수점 한 자리, AI 단독 해결률 = 해결됐다고 답한 AI 종료 ÷ 전체 종료. 종료 유형의 AI 종료는 답과 관계없이 센다")
     void rates() {
         when(repository.closeTypes(any(), any())).thenReturn(closeTypes(11,
-                new BigDecimal("3"), new BigDecimal("2"), new BigDecimal("1"), new BigDecimal("5")));
+                new BigDecimal("3"), new BigDecimal("2"), new BigDecimal("2"), new BigDecimal("1"), new BigDecimal("5")));
 
         DashboardResponseDTO result = service.getDashboard("30D", TODAY, NOW);
 
-        assertThat(result.cards().aiOnlyResolvedRate()).isEqualTo(27.3);
+        assertThat(result.cards().aiOnlyResolvedRate()).isEqualTo(18.2);
         assertThat(result.closeTypes().aiClosed().rate()).isEqualTo(27.3);
         assertThat(result.closeTypes().agentClosed().rate()).isEqualTo(18.2);
         assertThat(result.closeTypes().queueCanceled().rate()).isEqualTo(9.1);
@@ -143,10 +143,11 @@ class DashboardServiceTest {
     }
 
     // sum() 은 대상이 없으면 null 이 오므로 null 도 넣어 본다
-    private static CloseTypeRow closeTypes(long total, Number ai, Number agent, Number canceled, Number terminated) {
+    private static CloseTypeRow closeTypes(long total, Number ai, Number aiResolved, Number agent, Number canceled, Number terminated) {
         return new CloseTypeRow() {
             public Number getTotalClosedCount() { return total; }
             public Number getAiClosedCount() { return ai; }
+            public Number getAiResolvedCount() { return aiResolved; }
             public Number getAgentClosedCount() { return agent; }
             public Number getQueueCanceledCount() { return canceled; }
             public Number getTerminatedCount() { return terminated; }

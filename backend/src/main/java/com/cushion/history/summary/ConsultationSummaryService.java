@@ -74,7 +74,7 @@ public class ConsultationSummaryService {
             consultation.getInquirySummary(),
             firstCustomerMessage,
             faqQuestion,
-            faqId != null,
+            consultation.getResult(),
             summaryRepository.countAbusiveMessages(consultationId)
         );
 

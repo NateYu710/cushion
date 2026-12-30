@@ -2,6 +2,8 @@ package com.cushion.history.summary;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.LocalDateTime;
 
@@ -15,23 +17,21 @@ class ConsultationSummaryGeneratorTest {
     private final ConsultationSummaryGenerator generator = new ConsultationSummaryGenerator();
 
     @Test
-    @DisplayName("FAQ 가 매칭된 AI 단독 종료: 저장된 문의 유형, FAQ 대표 질문, RESOLVED")
+    @DisplayName("FAQ 가 매칭된 AI 단독 종료: 저장된 문의 유형, FAQ 대표 질문")
     void faqMatched() {
-        ConsultationSummary summary = generator.generate(aiOnly("대중교통", "분실물은 어떻게 찾나요?", true, "안녕하세요"));
+        ConsultationSummary summary = generator.generate(aiOnly("대중교통", "분실물은 어떻게 찾나요?", "안녕하세요"));
 
         assertThat(summary.inquiryCategory()).isEqualTo("대중교통");
         assertThat(summary.inquirySummary()).isEqualTo("분실물은 어떻게 찾나요?");
-        assertThat(summary.result()).isEqualTo("RESOLVED");
     }
 
     @Test
-    @DisplayName("FAQ 매칭 없는 AI 단독 종료: 기타, 첫 고객 메시지, UNRESOLVED")
+    @DisplayName("FAQ 매칭 없는 AI 단독 종료: 기타, 첫 고객 메시지")
     void noFaqMatch() {
-        ConsultationSummary summary = generator.generate(aiOnly(null, null, false, "오늘 날씨 어때요"));
+        ConsultationSummary summary = generator.generate(aiOnly(null, null, "오늘 날씨 어때요"));
 
         assertThat(summary.inquiryCategory()).isEqualTo(ConsultationSummaryGenerator.DEFAULT_CATEGORY);
         assertThat(summary.inquirySummary()).isEqualTo("오늘 날씨 어때요");
-        assertThat(summary.result()).isEqualTo("UNRESOLVED");
     }
 
     @Test
@@ -39,7 +39,7 @@ class ConsultationSummaryGeneratorTest {
     void truncateFirstMessage() {
         String longMessage = "가".repeat(60);
 
-        ConsultationSummary summary = generator.generate(aiOnly(null, null, false, longMessage));
+        ConsultationSummary summary = generator.generate(aiOnly(null, null, longMessage));
 
         assertThat(summary.inquirySummary()).isEqualTo("가".repeat(50) + "…");
     }
@@ -49,7 +49,7 @@ class ConsultationSummaryGeneratorTest {
     void truncateFaqQuestion() {
         String longQuestion = "나".repeat(150);
 
-        ConsultationSummary summary = generator.generate(aiOnly("일반행정", longQuestion, true, "질문"));
+        ConsultationSummary summary = generator.generate(aiOnly("일반행정", longQuestion, "질문"));
 
         assertThat(summary.inquirySummary()).hasSize(100).endsWith("…");
     }
@@ -60,7 +60,7 @@ class ConsultationSummaryGeneratorTest {
         // 한글 49자 + 😡(UTF-16 2단위) + 뒤에 더. substring(0, 50) 이면 😡의 앞 절반만 남는다
         String message = "가".repeat(49) + "😡" + "나".repeat(10);
 
-        String result = generator.generate(aiOnly(null, null, false, message)).inquirySummary();
+        String result = generator.generate(aiOnly(null, null, message)).inquirySummary();
 
         assertThat(result).isEqualTo("가".repeat(49) + "😡" + "…");
         // 짝 없는 반쪽 문자(lone surrogate)는 code point 로 세면 0xD800~0xDFFF 범위로 나온다
@@ -73,7 +73,7 @@ class ConsultationSummaryGeneratorTest {
         // 글자 수는 50 이지만 length() 는 51
         String message = "가".repeat(49) + "😡";
 
-        assertThat(generator.generate(aiOnly(null, null, false, message)).inquirySummary()).isEqualTo(message);
+        assertThat(generator.generate(aiOnly(null, null, message)).inquirySummary()).isEqualTo(message);
     }
 
     @Test
@@ -83,7 +83,7 @@ class ConsultationSummaryGeneratorTest {
                 "TERMINATED", "SYSTEM", "ABUSE_AUTO",
                 LocalDateTime.of(2026, 11, 12, 14, 22), LocalDateTime.of(2026, 11, 12, 14, 23),
                 null, null, "질문",
-                null, false,
+                null, null,
                 2
         );
 
@@ -94,18 +94,43 @@ class ConsultationSummaryGeneratorTest {
     @Test
     @DisplayName("고객 메시지가 없으면 문의 내용 없음")
     void noCustomerMessage() {
-        ConsultationSummary summary = generator.generate(aiOnly(null, null, false, null));
+        ConsultationSummary summary = generator.generate(aiOnly(null, null, null));
 
         assertThat(summary.inquirySummary()).isEqualTo(ConsultationSummaryGenerator.NO_INQUIRY_TEXT);
     }
 
+    @ParameterizedTest(name = "status={0}, reason={1}, 수락={2}, 대답={3} → {4}")
+    @CsvSource({
+        // AI 상담: 고객의 대답 그대로. 대답이 없으면 FAQ 를 봤어도 해결이 아니다
+        "CLOSED, NORMAL, false, RESOLVED, RESOLVED",
+        "CLOSED, NORMAL, false, UNRESOLVED, UNRESOLVED",
+        "CLOSED, NORMAL, false, , UNRESOLVED",
+        // 상담원 상담, 대기 취소, 폭언 종료는 대답과 관계없다
+        "CLOSED, NORMAL, true, , RESOLVED",
+        "CLOSED, QUEUE_CANCEL, false, , UNRESOLVED",
+        "TERMINATED, ABUSE_AUTO, true, , TERMINATED",
+    })
+    @DisplayName("처리 결과 규칙")
+    void result(String status, String closeReason, boolean accepted, String answer, String expected) {
+        LocalDateTime at = LocalDateTime.of(2026, 11, 12, 14, 22);
+        SummarySource source = new SummarySource(
+                status, "CUSTOMER", closeReason,
+                accepted || "QUEUE_CANCEL".equals(closeReason) ? at : null, accepted ? at : null,
+                "요금제", null, "질문",
+                "요금제는 어떻게 바꿔요?", answer,
+                0
+        );
+
+        assertThat(generator.generate(source).result()).isEqualTo(expected);
+    }
+
     private static SummarySource aiOnly(String existingCategory, String faqQuestion,
-                                        boolean hasFaqMatch, String firstCustomerMessage) {
+                                        String firstCustomerMessage) {
         return new SummarySource(
                 "CLOSED", "CUSTOMER", "NORMAL",
                 null, null,
                 existingCategory, null, firstCustomerMessage,
-                faqQuestion, hasFaqMatch,
+                faqQuestion, null,
                 0
         );
     }

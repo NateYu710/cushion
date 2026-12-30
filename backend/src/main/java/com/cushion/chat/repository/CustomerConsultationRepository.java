@@ -18,12 +18,14 @@ public interface CustomerConsultationRepository extends JpaRepository<Consultati
 
     // 상담원 수락(IN_PROGRESS)과 동시에 들어와도 한쪽만 성공하도록 상태 조건을 WHERE 에 둔다.
     // 반환값: 바뀐 행 수 (0 이면 이미 수락됐거나 종료된 상담)
+    // result: AI 상담을 끝낼 때 고객이 한 대답. 종료와 한 번에 저장해서 요약(INT-01)이 실패해도 남는다. 대답이 없으면 null
     @Modifying(clearAutomatically = true)
     @Query("UPDATE Consultation c SET c.status = 'CLOSED', c.closeReason = :closeReason, " +
-        "c.closedBy = 'CUSTOMER', c.closedAt = :now " +
+        "c.closedBy = 'CUSTOMER', c.closedAt = :now, c.result = :result " +
         "WHERE c.consultationId = :id AND c.status IN ('AI_CHAT', 'QUEUED')")
     int closeByCustomer(@Param("id") long id,
                         @Param("closeReason") String closeReason,
+                        @Param("result") String result,
                         @Param("now") LocalDateTime now);
 
     // CUS-01: 같은 고객의 상담 시작 요청을 한 줄로 세운다. 버튼을 두 번 눌러도 상담이 두 개 생기지 않게.

@@ -17,6 +17,7 @@ public final class DashboardRows {
     public interface CloseTypeRow {
         Number getTotalClosedCount();
         Number getAiClosedCount();
+        Number getAiResolvedCount();   // aiClosed 중 고객이 해결됐다고 답한 수
         Number getAgentClosedCount();
         Number getQueueCanceledCount();
         Number getTerminatedCount();

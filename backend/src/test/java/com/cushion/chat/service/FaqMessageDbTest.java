@@ -239,14 +239,14 @@ class FaqMessageDbTest {
     }
 
     @Test
-    @DisplayName("버튼 답만 보고 끝내면 기존 규칙대로 해결됨이고, 문의 유형과 요약은 그 FAQ 다")
+    @DisplayName("버튼 답을 봤어도 대답 없이 끝나면 해결이 아니고, 문의 유형과 요약은 그 FAQ 다")
     void summaryAfterButton() {
         faqMessageService.send(chatId, customerId, BILLING_FAQ);
-        customerChatService.cancel(chatId, customerId);
+        customerChatService.cancel(chatId, customerId, null);
 
         assertThat(jdbc.queryForObject(
             "SELECT CONCAT_WS('|', result, inquiry_category, inquiry_summary) FROM consultation WHERE consultation_id = ?",
-            String.class, chatId)).isEqualTo("RESOLVED|청구·환불|" + BILLING_QUESTION);
+            String.class, chatId)).isEqualTo("UNRESOLVED|청구·환불|" + BILLING_QUESTION);
     }
 
     private String token(long memberId, String role) {
