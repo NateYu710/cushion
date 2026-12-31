@@ -109,19 +109,29 @@ def test_다시_불러도_소용없는_실패는_재시도하지_않는다(failu
     assert len(model.calls) == 1
 
 
-def test_두_번을_합쳐_제한_시간을_넘기지_않는다():
-    model = ScriptedModel("slow", "slow")
+def ask(model, total_seconds):
     request = ReplyRequest(question="질문", history=[], faqs=FAQS)
+    return asyncio.run(reply(model, WIKI, request, total_seconds=total_seconds))
 
-    async def run():
-        started = asyncio.get_running_loop().time()
-        with pytest.raises(ModelError):
-            await reply(model, WIKI, request, first_seconds=0.2, total_seconds=0.3)
-        return asyncio.get_running_loop().time() - started
 
-    assert asyncio.run(run()) < 0.45
-    assert model.calls[0]["timeout_seconds"] == 0.2
-    assert model.calls[1]["timeout_seconds"] <= 0.12
+def test_일찍_실패하면_남은_시간만큼만_다시_부른다():
+    class SlowBadModel(ScriptedModel):
+        async def generate(self, **kwargs):
+            await asyncio.sleep(0.2)
+            return await super().generate(**kwargs)
+
+    model = SlowBadModel(ModelError(Failure.SERVER), GOOD)
+    assert ask(model, total_seconds=1.5).answered
+    first, second = [call["timeout_seconds"] for call in model.calls]
+    assert first == 1.5
+    assert second <= 1.32
+
+
+def test_시간을_다_쓰면_다시_부르지_않는다():
+    model = ScriptedModel("slow")
+    with pytest.raises(ModelError):
+        ask(model, total_seconds=0.1)
+    assert len(model.calls) == 1
 
 
 def test_키가_없으면_부르지_않고_실패한다():

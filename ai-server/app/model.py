@@ -13,6 +13,7 @@ class Failure(StrEnum):
     REJECTED = "요청 형식 거절"
     CONNECTION = "연결 실패"
     INCOMPLETE = "답이 비었거나 끊김"
+    SERVER = "AI 서버 오류"
     FORMAT = "답 형식 오류"
     OTHER = "알 수 없는 오류"
 
@@ -37,7 +38,8 @@ class ModelError(Exception):
 
     @classmethod
     def from_status(cls, status_code: int) -> "ModelError":
-        return cls(_BY_STATUS.get(status_code, Failure.OTHER), f"HTTP {status_code}")
+        default = Failure.SERVER if status_code >= 500 else Failure.OTHER
+        return cls(_BY_STATUS.get(status_code, default), f"HTTP {status_code}")
 
 
 @dataclass(frozen=True)

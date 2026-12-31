@@ -140,7 +140,7 @@ def status(code, message=f"error {FAKE_KEY}"):
         (status(404), Failure.MODEL_NOT_FOUND),
         (status(422), Failure.REJECTED),
         (status(429), Failure.QUOTA),
-        (lambda request: httpx2.Response(503, text=FAKE_KEY), Failure.OTHER),
+        (lambda request: httpx2.Response(503, text=FAKE_KEY), Failure.SERVER),
         (lambda request: httpx2.Response(200, text=f"not json {FAKE_KEY}"), Failure.OTHER),
         (leak_error, Failure.CONNECTION),
     ],

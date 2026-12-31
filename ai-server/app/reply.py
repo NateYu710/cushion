@@ -15,7 +15,8 @@ from app.wiki import Wiki
 logger = logging.getLogger(__name__)
 
 TOTAL_SECONDS = 10.0
-FIRST_ATTEMPT_SECONDS = 6.0
+# 이보다 적게 남으면 답이 올 수 없어 다시 부르지 않는다. 가장 빠른 답이 1.3초쯤 걸렸다.
+MIN_RETRY_SECONDS = 1.0
 # 다시 불러도 같은 결과가 나오는 실패다.
 NO_RETRY = {Failure.KEY, Failure.QUOTA, Failure.MODEL_NOT_FOUND, Failure.REJECTED}
 
@@ -186,21 +187,20 @@ async def ask_once(
 
 
 async def reply(
-    model: Model,
-    wiki: Wiki,
-    request: ReplyRequest,
-    *,
-    first_seconds: float = FIRST_ATTEMPT_SECONDS,
-    total_seconds: float = TOTAL_SECONDS,
+    model: Model, wiki: Wiki, request: ReplyRequest, *, total_seconds: float = TOTAL_SECONDS
 ) -> ReplyResponse:
-    """실패하면 한 번 더 부른다. 두 번을 합쳐 total_seconds를 넘기지 않는다."""
+    """실패하면 한 번 더 부른다. 두 번을 합쳐 total_seconds를 넘기지 않는다.
+
+    첫 시도를 일찍 끊지 않는다. 8~10초에 오는 답이 많아 끊으면 성공이 줄었다.
+    그래서 AI 서버 오류나 형식 오류처럼 일찍 실패했을 때만 남은 시간으로 다시 부른다.
+    """
     loop = asyncio.get_running_loop()
     deadline = loop.time() + total_seconds
     try:
-        answer, _ = await ask_once(model, wiki, request, first_seconds)
+        answer, _ = await ask_once(model, wiki, request, total_seconds)
         return answer
     except ModelError as error:
-        if error.failure in NO_RETRY:
+        if error.failure in NO_RETRY or deadline - loop.time() < MIN_RETRY_SECONDS:
             raise
     answer, _ = await ask_once(model, wiki, request, deadline - loop.time())
     return answer
