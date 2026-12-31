@@ -1,23 +1,18 @@
 """Gemini 구현. Interactions API를 쓴다."""
 
 import asyncio
-import logging
 import os
 
 from google import genai
 from google.genai import types
 
-from app.model import ModelError
-
-# HTTP 라이브러리의 자세한 로그에는 키가 든 헤더가 나올 수 있어 끈다.
-for _name in ("httpx", "httpx2", "httpcore", "httpcore2"):
-    logging.getLogger(_name).setLevel(logging.WARNING)
+from app.model import Failure, ModelError
 
 
 class GeminiModel:
     def __init__(self, *, api_key: str, model: str, async_client_args: dict | None = None):
-        if not api_key:
-            raise ModelError("API 키가 없습니다")
+        if not api_key:  # 비워 두면 SDK가 GOOGLE_API_KEY 환경변수를 대신 쓴다
+            raise ModelError(Failure.KEY)
         # 이 값이 켜져 있으면 SDK가 헤더(API 키)와 고객 메시지를 로그에 남긴다.
         os.environ.pop("GOOGLE_GENAI_DEBUG", None)
         self._model = model
@@ -45,17 +40,25 @@ class GeminiModel:
                     automatic_continuation=False,
                 )
         except TimeoutError:
-            failure = ModelError("제한 시간을 넘겼습니다")
+            failure = ModelError(Failure.TIMEOUT)
         except Exception as error:
             status_code = getattr(error, "status_code", None)
-            if status_code is not None and status_code >= 400:
-                failure = ModelError("AI API가 오류를 돌려줬습니다", status_code)
+            # Gemini는 키가 틀려도 401이 아니라 400을 돌려준다.
+            wrong_key = "API_KEY_INVALID" in str(getattr(error, "body", "")) or (
+                "API key not valid" in str(error)
+            )
+            if wrong_key or isinstance(error, UnicodeError):
+                failure = ModelError(Failure.KEY)
+            elif status_code is not None and status_code >= 400:
+                failure = ModelError.from_status(status_code)
+            elif type(error).__name__ == "APIConnectionError":
+                failure = ModelError(Failure.CONNECTION)
             else:
-                failure = ModelError(f"AI 호출에 실패했습니다: {type(error).__name__}")
+                failure = ModelError(Failure.OTHER, type(error).__name__)
         else:
             if result.status == "completed" and result.output_text:
                 return result.output_text
-            failure = ModelError("AI가 답을 끝까지 만들지 못했습니다")
+            failure = ModelError(Failure.INCOMPLETE)
         raise failure
 
     async def aclose(self) -> None:
