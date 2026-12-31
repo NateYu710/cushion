@@ -23,3 +23,8 @@ npm-debug.log*
 # 다른 패키지 매니저 lock 파일 방지 (npm만 사용)
 yarn.lock
 pnpm-lock.yaml
+
+# AI server (Python)
+.venv/
+__pycache__/
+.pytest_cache/
