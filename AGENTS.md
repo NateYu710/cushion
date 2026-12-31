@@ -41,7 +41,8 @@ backend/src/main/java/com/cushion/
 backend/src/main/resources/db/schema.sql   테이블과 시드 데이터
 frontend/app/  화면 (customer, agent, admin, login, signup)
 docs/          개발 문서 (사람이 읽는다)
-wiki/          AI가 읽는 문서 (abuse, answer, policy). 읽는 서버는 아직 없다
+ai-server/     Python AI 서버. 아직 틀만 있고 Java와 연결되지 않았다
+wiki/          AI가 읽는 문서 (abuse, answer, policy). ai-server가 켜질 때 읽는다
 ```
 
 ## 명령
@@ -53,6 +54,8 @@ wiki/          AI가 읽는 문서 (abuse, answer, policy). 읽는 서버는 아
 | `backend/` | `./gradlew bootRun` | 서버 실행 (MySQL과 환경변수 필요) |
 | `backend/` | `./gradlew test` | 테스트. `DB_USERNAME`이 없으면 DB 테스트는 건너뛴다 |
 | `backend/` | `./gradlew build -x test` | 빌드 (CI와 같음) |
+| `ai-server/` | `.venv\Scripts\python -m app` | AI 서버 실행 (포트 8000) |
+| `ai-server/` | `.venv\Scripts\python -m pytest` | 테스트. 실제 AI API를 부르지 않는다 |
 | `frontend/` | `npm ci` | 패키지 설치. `npm install`은 쓰지 않는다 |
 | `frontend/` | `npm run dev` | 개발 서버 실행 |
 | `frontend/` | `npm run lint` | ESLint 검사 (CI와 같음) |

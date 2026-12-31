@@ -9,7 +9,7 @@
 | [contract.md](contract.md) | 다른 담당자와 주고받는 값: 상태 enum, URL 규칙, 응답 형식, errorCode, 종료 처리, 내부 이벤트, WebSocket 메시지, 화면 라우트. **맨 위 「확정 필요」부터 본다** |
 | [policy.md](policy.md) | 동작 규칙과 숫자: 상태 전이, 폭언 2회 종료, 정지 7/30/90일, 권한표, 오류 문구, 요구사항 ID |
 | [api/](api/README.md) | API별 요청·응답·예외 상세 (46개. 이 중 7개는 아직 구현하지 않음) |
-| [ai-design.md](ai-design.md) | Cushion에서 만들 AI 기능의 설계: 서버 구성, 폭언 판정, AI 답변, Python API, DB 변경, 만드는 순서. **DB 변경(7장)만 반영했고 나머지는 아직 코드에 없다** |
+| [ai-design.md](ai-design.md) | Cushion에서 만들 AI 기능의 설계: 서버 구성, 폭언 판정, AI 답변, Python API, DB 변경, 만드는 순서. **DB 변경(7장), 버튼으로 보는 FAQ, AI 서버의 틀만 반영했고 나머지는 아직 코드에 없다** |
 | [faq.md](faq.md) | 쿠션모바일 FAQ 20개: 문의 유형, 질문, 답, 근거. `faq` 테이블의 원본이다 |
 | [policy-sources.md](policy-sources.md) | `wiki/policy/`의 요금과 규칙을 정할 때 참고한 실제 자료, 실제와 같은 값과 지어낸 값 |
 | [checklist.md](checklist.md) | 완료 기준: 시연 흐름과 예외 상황 체크리스트. D4 연동, D6 통합 테스트, D7 리허설에 사용. 지금 코드 기준이고, Cushion에서 바뀔 항목은 맨 아래에 있다 |
