@@ -93,7 +93,7 @@ wiki/          AI가 읽는 문서 (abuse, answer, policy). ai-server가 켜질 
 - 고객 화면에 새로운 목업 답변이나 키워드 대체 답변을 넣지 않는다.
 - 전화번호와 주민등록번호는 AI API로 보내기 전에 가린다.
 - `wiki/`에 시험 문장을 넣지 않는다. 실제 통신사의 이름이나 문구도 쓰지 않는다.
-- FAQ와 정책 문서는 매번 전체를 프롬프트에 넣는다. 벡터 DB나 문서 검색(RAG)을 시키지 않았으면 만들지 않는다.
+- 정책 문서는 매번 전체를 프롬프트에 넣는다. 지금은 FAQ도 함께 넣지만 [뺄 예정](docs/ai-design.md#답변-근거-바꾸기-예정)이다. 벡터 DB나 문서 검색(RAG)을 시키지 않았으면 만들지 않는다.
 - `wiki/policy/`의 금액과 기간은 여러 문서에 나온다. 하나를 바꾸면 나머지와 [docs/faq.md](docs/faq.md), [docs/policy-sources.md](docs/policy-sources.md)도 찾아 맞춘다. 문서마다 1~2쪽을 넘기지 않는다.
 - 챗봇 답변을 사람이 평가할 파일은 [human-eval/human-eval.md](human-eval/human-eval.md)를 읽고 그 폴더의 틀로 만든다. 새로 디자인하지 않는다.
 - 봇을 평가할 때는 [bot-eval/bot-eval.md](bot-eval/bot-eval.md)를 읽고 따른다. 규칙이나 기준을 마음대로 바꾸지 않는다.
