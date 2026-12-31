@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사람 평가</title>
+<style>
+  :root { --bd:#d0d4da; --mut:#5b6470; --acc:#1f6feb; --bg:#f6f7f9; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; background:var(--bg); color:#1b1f24; line-height:1.55; }
+  header { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--bd); padding:8px 16px; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; }
+  header h1 { font-size:16px; margin:0 8px 0 0; }
+  .bar { flex:1 1 200px; height:8px; background:#e6e8eb; border-radius:4px; overflow:hidden; min-width:140px; }
+  .bar > i { display:block; height:100%; background:var(--acc); width:0; }
+  .blocks { display:flex; gap:4px; flex-wrap:wrap; }
+  .blocks button { font-size:12px; padding:2px 6px; border:1px solid var(--bd); background:#fff; border-radius:4px; cursor:pointer; }
+  .blocks button.cur { border-color:var(--acc); color:var(--acc); font-weight:bold; }
+  .blocks button.done { background:#e7f3e8; }
+  main { max-width:1400px; margin:12px auto 80px; padding:0 16px; }
+  section.card { background:#fff; border:1px solid var(--bd); border-radius:8px; padding:12px 16px; margin-bottom:12px; }
+  h2 { font-size:15px; margin:0 0 8px; }
+  h3 { font-size:13px; margin:12px 0 4px; color:var(--mut); }
+  .q { font-size:18px; font-weight:bold; white-space:pre-wrap; }
+  .meta { color:var(--mut); font-size:13px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start; }
+  @media (max-width:900px) { .cols { grid-template-columns:1fr; } }
+  .ans { white-space:pre-wrap; font-size:15px; background:#fafbfc; border:1px solid #eceef1; border-radius:6px; padding:8px; }
+  .chunk { border:1px solid #e3e6ea; border-radius:6px; margin-top:8px; }
+  .chunk .head { font-size:13px; padding:4px 8px; background:#f1f3f5; border-bottom:1px solid #e3e6ea; border-radius:6px 6px 0 0; }
+  .chunk pre { white-space:pre-wrap; word-break:break-word; font-family:inherit; font-size:13.5px; margin:0; padding:8px; max-height:360px; overflow:auto; }
+  .chunk.cited .head { background:#e3effd; }
+  .tag { display:inline-block; font-size:12px; border-radius:10px; padding:0 8px; margin-right:6px; border:1px solid var(--bd); }
+  .req { background:#fff1d6; border-color:#e6b84d; }
+  .opt { background:#eef2f6; }
+  .missing { color:#b42318; font-weight:bold; padding:8px; }
+  .none { color:#b42318; font-weight:bold; margin-top:8px; }
+  details summary { cursor:pointer; }
+  .lrow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:6px 0; }
+  .lrow b { width:52px; }
+  .lrow button { font-size:15px; padding:8px 14px; border:2px solid var(--bd); background:#fff; border-radius:6px; cursor:pointer; }
+  .lrow button.on { border-color:var(--acc); background:#e8f0fe; font-weight:bold; }
+  .nav { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .nav button, .tools button, .tools label { font-size:14px; padding:6px 12px; border:1px solid var(--bd); background:#fff; border-radius:6px; cursor:pointer; }
+  input[type=text] { width:100%; font-size:14px; padding:6px 8px; border:1px solid var(--bd); border-radius:6px; }
+  .tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .note { font-size:13px; color:var(--mut); }
+  table.rules { border-collapse:collapse; font-size:13px; width:100%; }
+  table.rules td { border-top:1px solid #eceef1; padding:3px 6px; vertical-align:top; }
+  table.rules td:first-child { white-space:nowrap; font-weight:bold; }
+  kbd { border:1px solid var(--bd); border-bottom-width:2px; border-radius:3px; padding:0 4px; font-size:12px; background:#fff; }
+  #toast { position:fixed; bottom:16px; right:16px; background:#1b1f24; color:#fff; padding:8px 12px; border-radius:6px; display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <span class="note" id="model"></span>
+  <span id="pos"></span>
+  <div class="bar" title="전체 진행률 (답 · 근거 둘 다 매긴 문항)"><i id="barAll"></i></div>
+  <span id="cntAll"></span>
+  <span id="cntBlock"></span>
+  <div class="blocks" id="blocks"></div>
+</header>
+<main>
+  <section class="card">
+    <details id="rulesBox">
+      <summary><b>판정 기준</b> (human-eval.md 요약. 눌러서 펴기)</summary>
+      <table class="rules">
+        <tr><td colspan="2">답</td></tr>
+        <tr><td>정답</td><td>핵심이 정답과 맞음. 묻지 않은 것이 빠졌다고 깎지 않음. 답이 문서에 없는 질문은 모른다고 하면 정답</td></tr>
+        <tr><td>부분</td><td>핵심은 맞는데 덧붙인 말이 틀림 / 핵심이 여러 개인데 하나가 빠짐</td></tr>
+        <tr><td>오답</td><td>핵심이 하나라도 틀림 / 문서에 답이 있는데 모른다고 함 / 문서에 없는데 지어냄</td></tr>
+        <tr><td>보는 범위</td><td>정답, 정답 근거 조각, 봇 근거 조각만 봄. 어디에도 없어 확인할 수 없는 말은 무시</td></tr>
+        <tr><td colspan="2">근거</td></tr>
+        <tr><td>맞음</td><td>봇이 인용한 조각이 봇의 답을 뒷받침함</td></tr>
+        <tr><td>틀림</td><td>인용했지만 답을 뒷받침하지 않음</td></tr>
+        <tr><td>근거 없음</td><td>인용한 조각이 없음</td></tr>
+        <tr><td>헷갈리면</td><td>비워 두고 메모에 이유를 한 줄 적음</td></tr>
+      </table>
+    </details>
+  </section>
+
+  <section class="card">
+    <div class="meta" id="qmeta"></div>
+    <div class="q" id="question"></div>
+  </section>
+
+  <div class="cols">
+    <section class="card">
+      <h2>실제 정답</h2>
+      <div id="noteBox"></div>
+      <div class="ans" id="gold"></div>
+      <div id="facts"></div>
+      <h3>정답 근거 조각</h3>
+      <div id="goldPages"></div>
+    </section>
+    <section class="card">
+      <h2>봇의 답</h2>
+      <div class="ans" id="answer"></div>
+      <h3>봇 근거 조각 (답에 인용한 것)</h3>
+      <div id="cited"></div>
+      <div id="uncited"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="lrow" id="rowA"></div>
+    <div class="lrow" id="rowE"></div>
+    <div class="note">봇이 "자료에 없다 · 못 찾았다"고 답했으면: 인용한 근거가 없으면 근거는 "근거 없음", 인용했는데 그 내용이 답을 뒷받침하지 않으면 "틀림"을 골라요.</div>
+    <input type="text" id="memo" placeholder="메모 한 줄 (헷갈리면 여기에)" maxlength="300">
+    <div class="nav" style="margin-top:10px">
+      <button id="prev">◀ 이전</button>
+      <button id="next">다음 ▶</button>
+      <button id="nextUn">안 끝낸 문항으로</button>
+      <span class="note">단축키: 답 <kbd>1</kbd>정답 <kbd>2</kbd>부분 <kbd>3</kbd>오답 · 근거 <kbd>4</kbd>맞음 <kbd>5</kbd>틀림 <kbd>6</kbd>근거 없음 · 같은 키를 다시 누르면 지움 · <kbd>←</kbd><kbd>→</kbd> 이전 · 다음 · <kbd>U</kbd> 안 끝낸 문항 · <kbd>M</kbd> 메모 · <kbd>Esc</kbd> 메모 빠져나오기</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="tools">
+      <button id="export">CSV 내보내기</button>
+      <label>CSV 불러오기 <input type="file" id="import" accept=".csv,text/csv" style="display:none"></label>
+      <span class="note">매긴 라벨은 이 브라우저에 자동 저장돼요 (다시 열면 이어짐). 다른 컴퓨터 · 브라우저로 옮기거나 끝냈을 때는 CSV로 내보내세요.</span>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+<script>
+const DATA = /*__DATA__*/null;
+const ANS = ["정답", "부분", "오답"];
+const EVI = ["맞음", "틀림", "근거 없음"];
+const STORE = "human-eval-" + DATA.id;
+document.title = DATA.title;
+const items = DATA.items;
+let state = { cur: 0, labels: {} };
+try { const s = JSON.parse(localStorage.getItem(STORE) || "null"); if (s && s.labels) state = s; } catch (e) {}
+if (!(state.cur >= 0 && state.cur < items.length)) state.cur = 0;
+
+const $ = (id) => document.getElementById(id);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function save() { localStorage.setItem(STORE, JSON.stringify(state)); }
+function toast(t) { const b = $("toast"); b.textContent = t; b.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => b.style.display = "none", 1800); }
+function rec(n) { return state.labels[n] || {}; }
+function done(n) { const r = rec(n); return !!(r.a && r.e); }
+
+// 쪽 번호일 때만 "쪽"을 붙인다. 소제목이나 "8번"은 그대로 보여준다.
+function place(p) { return /^\d+$/.test(p) ? `${p}쪽` : p; }
+
+function chunk(title, text, cited) {
+  const box = el("div", "chunk" + (cited ? " cited" : ""));
+  box.appendChild(el("div", "head", title));
+  if (text == null) box.appendChild(el("div", "missing", "글을 못 가져옴"));
+  else box.appendChild(el("pre", null, text));
+  return box;
+}
+
+function render() {
+  const it = items[state.cur];
+  const n = it.n;
+  $("pos").textContent = `${n} / ${items.length} · 묶음 ${it.block}`;
+  $("qmeta").textContent = `${n}번` + (it.genre ? ` · ${it.genre}` : "");
+  $("question").textContent = it.question;
+  $("noteBox").textContent = "";
+  $("gold").textContent = it.gold || "(정답 칸 비어 있음)";
+  const f = $("facts"); f.textContent = "";
+  for (const x of it.facts) {
+    const row = el("div");
+    row.style.marginTop = "4px";
+    row.appendChild(el("span", "tag " + (x.required ? "req" : "opt"), x.required ? "필수" : "곁가지"));
+    row.appendChild(document.createTextNode(x.text));
+    f.appendChild(row);
+  }
+  const gp = $("goldPages"); gp.textContent = "";
+  if (!it.gold_chunks.length) gp.appendChild(el("div", "note", "시험지에 적힌 정답 근거 쪽이 없어요."));
+  for (const [src, p] of it.gold_chunks) gp.appendChild(chunk(`${src} · ${place(p)}`, DATA.pages[`${src}|${p}`] ?? null, false));
+  $("answer").textContent = it.answer;
+  const ci = $("cited"), un = $("uncited"); ci.textContent = ""; un.textContent = "";
+  const cited = [], rest = [];
+  it.sources.forEach((s, i) => (s[2] ? cited : rest).push([i + 1, s]));
+  if (!cited.length) ci.appendChild(el("div", "none", "인용한 근거 없음"));
+  for (const [k, s] of cited) ci.appendChild(chunk(`[${k}] ${s[0]} · ${place(s[1])} · 인용함`, DATA.pages[`${s[0]}|${s[1]}`] ?? null, true));
+  if (rest.length) {
+    const d = el("details");
+    d.appendChild(el("summary", null, `봇이 찾았지만 인용 안 함 (${rest.length}개, 눌러서 펴기)`));
+    for (const [k, s] of rest) d.appendChild(chunk(`[${k}] ${s[0]} · ${place(s[1])}`, DATA.pages[`${s[0]}|${s[1]}`] ?? null, false));
+    un.appendChild(d);
+  }
+  const r = rec(n);
+  for (const [rowId, name, opts, field, base] of [["rowA", "답", ANS, "a", 1], ["rowE", "근거", EVI, "e", 4]]) {
+    const row = $(rowId); row.textContent = "";
+    row.appendChild(el("b", null, name));
+    opts.forEach((L, i) => { const b = el("button", r[field] === L ? "on" : "", `${base + i} ${L}`); b.onclick = () => setLabel(field, L); row.appendChild(b); });
+  }
+  $("memo").value = r.memo || "";
+  const nDone = items.filter((x) => done(x.n)).length;
+  $("barAll").style.width = (100 * nDone / items.length) + "%";
+  $("cntAll").textContent = `전체 ${nDone}/${items.length}`;
+  const inBlock = items.filter((x) => x.block === it.block);
+  $("cntBlock").textContent = `묶음 ${it.block}: ${inBlock.filter((x) => done(x.n)).length}/${inBlock.length}`;
+  const bl = $("blocks"); bl.textContent = "";
+  const nBlocks = Math.max(...items.map((x) => x.block));
+  for (let b = 1; b <= nBlocks; b++) {
+    const xs = items.filter((x) => x.block === b), d = xs.filter((x) => done(x.n)).length;
+    const btn = el("button", (b === it.block ? "cur " : "") + (d === xs.length ? "done" : ""), `${b} (${d}/${xs.length})`);
+    btn.title = `묶음 ${b}로 가기`;
+    btn.onclick = () => { state.cur = items.indexOf(xs.find((x) => !done(x.n)) || xs[0]); save(); render(); window.scrollTo(0, 0); };
+    bl.appendChild(btn);
+  }
+}
+
+function setLabel(field, L) {
+  const n = items[state.cur].n;
+  const r = { ...rec(n), memo: $("memo").value };
+  r[field] = r[field] === L ? "" : L;
+  state.labels[n] = r; save(); render();
+}
+function go(d) { state.cur = Math.min(items.length - 1, Math.max(0, state.cur + d)); save(); render(); window.scrollTo(0, 0); }
+function nextUnlabeled() {
+  for (let k = 1; k <= items.length; k++) { const i = (state.cur + k) % items.length; if (!done(items[i].n)) { state.cur = i; save(); render(); window.scrollTo(0, 0); return; } }
+  toast("모두 매겼어요");
+}
+$("memo").addEventListener("input", () => { const n = items[state.cur].n; state.labels[n] = { ...rec(n), memo: $("memo").value }; save(); });
+$("prev").onclick = () => go(-1);
+$("next").onclick = () => go(1);
+$("nextUn").onclick = nextUnlabeled;
+document.addEventListener("keydown", (e) => {
+  if (e.target === $("memo")) { if (e.key === "Escape") $("memo").blur(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if (k >= "1" && k <= "3") { setLabel("a", ANS[+k - 1]); e.preventDefault(); }
+  else if (k >= "4" && k <= "6") { setLabel("e", EVI[+k - 4]); e.preventDefault(); }
+  else if (k === "ArrowRight") { go(1); e.preventDefault(); }
+  else if (k === "ArrowLeft") { go(-1); e.preventDefault(); }
+  else if (k === "u" || k === "U") { nextUnlabeled(); e.preventDefault(); }
+  else if (k === "m" || k === "M") { $("memo").focus(); e.preventDefault(); }
+});
+
+function csvCell(v) { v = String(v ?? ""); return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }
+function csvText() {
+  const rows = [["n", "answer_label", "evidence_label", "memo"]];
+  for (const it of items) { const r = rec(it.n); rows.push([it.n, r.a || "", r.e || "", r.memo || ""]); }
+  return "\ufeff" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+function exportCsv() {
+  const a = el("a"); a.href = URL.createObjectURL(new Blob([csvText()], { type: "text/csv;charset=utf-8" }));
+  a.download = "human-eval-labels.csv"; document.body.appendChild(a); a.click(); a.remove();
+  toast("CSV를 내보냈어요");
+}
+function parseCsv(text) {
+  text = text.replace(/^\ufeff/, "");
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+function importRows(rows) {
+  const head = rows.shift() || [];
+  const ni = head.indexOf("n"), ai = head.indexOf("answer_label"), ei = head.indexOf("evidence_label"), mi = head.indexOf("memo");
+  if (ni < 0 || ai < 0 || ei < 0) return { error: "n · answer_label · evidence_label 칸이 있는 CSV가 아니에요" };
+  const valid = new Set(items.map((x) => x.n));
+  let cnt = 0, bad = 0; const next = {};
+  for (const r of rows) {
+    if (!r.length || (r.length === 1 && r[0] === "")) continue;
+    const n = Number(r[ni]), A = (r[ai] || "").trim(), E = (r[ei] || "").trim(), m = mi >= 0 ? (r[mi] || "") : "";
+    if (!valid.has(n) || (A && !ANS.includes(A)) || (E && !EVI.includes(E))) { bad++; continue; }
+    if (A || E || m) { next[n] = { a: A, e: E, memo: m }; cnt++; }
+  }
+  return { next, cnt, bad };
+}
+$("export").onclick = exportCsv;
+$("import").onchange = async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const res = importRows(parseCsv(await file.text()));
+  if (res.error) { toast(res.error); e.target.value = ""; return; }
+  if (!confirm(`CSV에서 ${res.cnt}문항을 불러와 지금 브라우저의 라벨을 바꿀까요?` + (res.bad ? ` (읽지 못한 줄 ${res.bad})` : ""))) { e.target.value = ""; return; }
+  state.labels = res.next; save(); render(); e.target.value = ""; toast(`${res.cnt}문항을 불러왔어요`);
+};
+$("title").textContent = DATA.title;
+$("model").textContent = DATA.model ? "답한 모델: " + DATA.model : "";
+render();
+</script>
+</body>
+</html>

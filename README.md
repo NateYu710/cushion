@@ -5,7 +5,7 @@
 
 | 구분 | 지금 되는 것 (FAQ 버튼 말고는 SafeDesk 때와 같음) | 예정 (Cushion) |
 | --- | --- | --- |
-| AI 상담 | 자주 묻는 질문은 버튼으로 바로 답변. 입력한 질문은 키워드로 찾은 FAQ와 목업 AI가 답변 | 입력한 질문은 FAQ와 정책 문서를 근거로 실제 AI가 답변 |
+| AI 상담 | 자주 묻는 질문은 버튼으로 바로 답변. 입력한 질문은 키워드로 찾은 FAQ와 목업 AI가 답변 | 입력한 질문은 정책 문서를 근거로 실제 AI가 답변 |
 | 폭언 판정 | 상담원 채팅에서 금칙어로 감지 | 금칙어 + AI가 앞뒤 대화를 보고 판정 |
 | 상담원 화면 | 욕 단어만 `***`로 가림 | 메시지 전체를 가리고 고객의 요청만 표시 |
 | 경고·종료·이용정지 | 경고 1회, 2회째 종료, 7/30/90일 이용정지 | 그대로 |
@@ -22,7 +22,7 @@
 | Database | MySQL 8.x |
 | Build | Gradle Wrapper, npm 11.19.0 |
 | Runtime | Node.js 24 (LTS) |
-| AI (예정) | Python, FastAPI. AI 회사와 모델은 비교해서 정함 |
+| AI 서버 (Java와 연결 전) | Python 3.11 이상 (3.14에서 확인), FastAPI. Nemotron 3 Ultra, GLM 5.3 Flash, Gemini 3.5 Flash-Lite를 비교해서 정함 |
 
 ## 실행 환경
 
@@ -31,7 +31,7 @@
 | Frontend | http://localhost:3000 |
 | Backend | http://localhost:8080 |
 | MySQL | localhost:3306 |
-| AI 서버 (예정) | http://localhost:8000 |
+| AI 서버 (Java와 연결 전) | http://localhost:8000 |
 
 ## 실행 순서
 
@@ -92,7 +92,40 @@ npm run dev
 
 > `npm install`이 아니라 `npm ci`를 사용합니다. (`package-lock.json` 기준으로 동일한 버전 설치)
 
-### 4. 확인
+### 4. AI 서버 (선택)
+
+답변 API(`/reply`)만 있고 Java와 연결되지 않았습니다. 켜지 않아도 나머지는 그대로 동작합니다. Windows PowerShell 기준입니다.
+
+지금 `/reply`는 FAQ와 정책 문서를 모두 읽고 문서 제목을 근거로 돌려줍니다. 정책 문서만 읽고 소제목과 근거 문장을 돌려주도록 바꿀 예정입니다. ([설계](docs/ai-design.md#답변-근거-바꾸기-예정))
+
+```
+cd ai-server
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+copy .env.example .env                    # .env가 없을 때만
+.venv\Scripts\python -m app               # 서버 실행. 상태 확인은 http://localhost:8000/health
+.venv\Scripts\python -m app.check_key     # API 키 확인. 세 모델을 한 번씩 부름. 뒤에 glm처럼 적으면 하나만
+.venv\Scripts\python -m pytest            # 테스트. 실제 API를 부르지 않음
+```
+
+macOS / Linux는 `.venv\Scripts\python` 대신 `.venv/bin/python`을 씁니다.
+
+`ai-server/.env`에 넣는 값입니다. 이 파일은 커밋되지 않습니다. 같은 이름의 환경변수가 있으면 그 값을 먼저 씁니다.
+
+| 변수 | 설명 | 기본값 |
+| --- | --- | --- |
+| `AI_MODEL` | 기본으로 쓸 모델. `nemotron`, `glm`, `gemini` 중 하나 | `nemotron` |
+| `NVIDIA_API_KEY` | `nemotron`과 `glm`이 함께 쓰는 키. 없어도 서버는 켜짐 | 없음 |
+| `GEMINI_API_KEY` | `gemini`가 쓰는 키. 없어도 서버는 켜짐 | 없음 |
+| `NEMOTRON_MODEL` | Nemotron 모델 id | `nvidia/nemotron-3-ultra-550b-a55b` |
+| `GLM_MODEL` | GLM 모델 id | `z-ai/glm-5.3-flash` |
+| `GEMINI_MODEL` | Gemini 모델 id | `gemini-3.5-flash-lite` |
+| `AI_TIMEOUT_SECONDS` | AI 호출 한 번의 제한 시간(초) | `10` |
+| `WIKI_DIR` | 위키 폴더. 상대 경로는 `ai-server/` 기준 | `../wiki` |
+
+> 위키 문서는 켤 때 한 번 읽습니다. `wiki/`를 고치면 서버를 다시 켭니다.
+
+### 5. 확인
 
 ```
 cd backend

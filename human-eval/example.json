@@ -1,0 +1,37 @@
+{
+  "id": "example-1",
+  "title": "예시 봇 사람 평가",
+  "model": "예시 모델",
+  "items": [
+    {
+      "id": "q1",
+      "genre": "도서관",
+      "question": "책은 며칠 동안 빌릴 수 있어요?",
+      "gold": "14일이에요. 한 번 7일 늘릴 수 있어요.",
+      "facts": [
+        {"text": "빌리는 기간은 14일", "required": true},
+        {"text": "한 번 7일 연장", "required": false}
+      ],
+      "gold_chunks": [{"source": "도서관 안내.pdf", "page": 3}],
+      "answer": "14일 동안 빌릴 수 있고, 한 번 10일 늘릴 수 있어요. [1]",
+      "sources": [
+        {"source": "도서관 안내.pdf", "page": 3, "cited": true},
+        {"source": "도서관 안내.pdf", "page": 5, "cited": false}
+      ]
+    },
+    {
+      "id": "q2",
+      "genre": "도서관",
+      "question": "주차 요금은 얼마예요?",
+      "gold": "문서에 없어서 알 수 없어요.",
+      "facts": [],
+      "gold_chunks": [],
+      "answer": "자료에서 주차 요금을 찾지 못했어요.",
+      "sources": [{"source": "도서관 안내.pdf", "page": 5, "cited": false}]
+    }
+  ],
+  "pages": {
+    "도서관 안내.pdf|3": "대출 기간은 14일입니다.\n예약이 없으면 한 번, 7일 연장할 수 있습니다.",
+    "도서관 안내.pdf|5": "여는 시간: 오전 9시 ~ 오후 8시\n월요일은 쉽니다."
+  }
+}

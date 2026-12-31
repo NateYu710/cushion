@@ -41,7 +41,8 @@ backend/src/main/java/com/cushion/
 backend/src/main/resources/db/schema.sql   테이블과 시드 데이터
 frontend/app/  화면 (customer, agent, admin, login, signup)
 docs/          개발 문서 (사람이 읽는다)
-wiki/          AI가 읽는 문서 (abuse, answer, policy). 읽는 서버는 아직 없다
+ai-server/     Python AI 서버. /reply만 있고 Java와 연결되지 않았다. eval/은 답변 평가
+wiki/          AI가 읽는 문서 (abuse, answer, policy). ai-server가 켜질 때 읽는다
 ```
 
 ## 명령
@@ -53,6 +54,8 @@ wiki/          AI가 읽는 문서 (abuse, answer, policy). 읽는 서버는 아
 | `backend/` | `./gradlew bootRun` | 서버 실행 (MySQL과 환경변수 필요) |
 | `backend/` | `./gradlew test` | 테스트. `DB_USERNAME`이 없으면 DB 테스트는 건너뛴다 |
 | `backend/` | `./gradlew build -x test` | 빌드 (CI와 같음) |
+| `ai-server/` | `.venv\Scripts\python -m app` | AI 서버 실행 (포트 8000) |
+| `ai-server/` | `.venv\Scripts\python -m pytest` | 테스트. 실제 AI API를 부르지 않는다 |
 | `frontend/` | `npm ci` | 패키지 설치. `npm install`은 쓰지 않는다 |
 | `frontend/` | `npm run dev` | 개발 서버 실행 |
 | `frontend/` | `npm run lint` | ESLint 검사 (CI와 같음) |
@@ -90,8 +93,10 @@ wiki/          AI가 읽는 문서 (abuse, answer, policy). 읽는 서버는 아
 - 고객 화면에 새로운 목업 답변이나 키워드 대체 답변을 넣지 않는다.
 - 전화번호와 주민등록번호는 AI API로 보내기 전에 가린다.
 - `wiki/`에 시험 문장을 넣지 않는다. 실제 통신사의 이름이나 문구도 쓰지 않는다.
-- FAQ와 정책 문서는 매번 전체를 프롬프트에 넣는다. 벡터 DB나 문서 검색(RAG)을 시키지 않았으면 만들지 않는다.
+- 정책 문서는 매번 전체를 프롬프트에 넣는다. 지금은 FAQ도 함께 넣지만 [뺄 예정](docs/ai-design.md#답변-근거-바꾸기-예정)이다. 벡터 DB나 문서 검색(RAG)을 시키지 않았으면 만들지 않는다.
 - `wiki/policy/`의 금액과 기간은 여러 문서에 나온다. 하나를 바꾸면 나머지와 [docs/faq.md](docs/faq.md), [docs/policy-sources.md](docs/policy-sources.md)도 찾아 맞춘다. 문서마다 1~2쪽을 넘기지 않는다.
+- 챗봇 답변을 사람이 평가할 파일은 [human-eval/human-eval.md](human-eval/human-eval.md)를 읽고 그 폴더의 틀로 만든다. 새로 디자인하지 않는다.
+- 봇을 평가할 때는 [bot-eval/bot-eval.md](bot-eval/bot-eval.md)를 읽고 따른다. 규칙이나 기준을 마음대로 바꾸지 않는다.
 - 약관 같은 PDF나 거기서 옮긴 원문을 저장소에 넣지 않는다.
 
 ### 문서와 Git
