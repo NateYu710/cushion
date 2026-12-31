@@ -1,6 +1,6 @@
 """자동 테스트용 가짜 모델. 실제 API를 부르지 않는다."""
 
-from app.model import ModelError
+from app.model import Completion, ModelError
 
 
 class FakeModel:
@@ -9,11 +9,11 @@ class FakeModel:
         self.error = error
         self.calls = 0
 
-    async def generate(self, *, system: str, prompt: str, timeout_seconds: float) -> str:
+    async def generate(self, *, system, prompt, timeout_seconds, schema=None) -> Completion:
         self.calls += 1
         if self.error:
             raise self.error
-        return self.answer
+        return Completion(self.answer)
 
     async def aclose(self) -> None:
         pass

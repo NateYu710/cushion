@@ -5,7 +5,7 @@ from typing import Any
 
 import httpx2
 
-from app.model import Failure, ModelError
+from app.model import Completion, Failure, ModelError
 
 URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 # 생각한 글도 이 길이에 들어간다. GLM의 기본값 1024로는 답이 끊길 수 있다.
@@ -27,8 +27,17 @@ class NvidiaModel:
         self._options = options
         self._client = httpx2.AsyncClient(transport=transport, timeout=None)
 
-    async def generate(self, *, system: str, prompt: str, timeout_seconds: float) -> str:
+    async def generate(
+        self,
+        *,
+        system: str,
+        prompt: str,
+        timeout_seconds: float,
+        schema: dict[str, Any] | None = None,
+    ) -> Completion:
         # HTTP 오류에는 요청 주소와 헤더가 붙어 있다. except 밖에서 새 오류를 던져 연결을 끊는다.
+        # NVIDIA의 요청 형식에서 JSON 형식을 정하는 값을 확인하지 못해 schema는 보내지 않는다.
+        # 답 형식은 프롬프트에도 적혀 있고, 부르는 쪽에서 확인한다.
         failure: ModelError
         try:
             async with asyncio.timeout(timeout_seconds):
@@ -48,8 +57,13 @@ class NvidiaModel:
                 )
             if response.status_code != 200:
                 failure = ModelError.from_status(response.status_code)
-            elif answer := _read_answer(response.json()):
-                return answer
+            elif answer := _read_answer(body := response.json()):
+                usage = body.get("usage") or {}
+                return Completion(
+                    text=answer,
+                    input_tokens=usage.get("prompt_tokens"),
+                    output_tokens=usage.get("completion_tokens"),
+                )
             else:
                 failure = ModelError(Failure.INCOMPLETE)
         except TimeoutError:

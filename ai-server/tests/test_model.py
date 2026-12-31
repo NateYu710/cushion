@@ -70,7 +70,7 @@ def test_nvidia에_생각을_줄여_보내고_답만_받는다(monkeypatch, name
         requests.append(request)
         return httpx2.Response(200, json=nvidia_body(reasoning_content="생각한 글"))
 
-    assert call(monkeypatch, name, handler) == "안녕하세요"
+    assert call(monkeypatch, name, handler).text == "안녕하세요"
     (request,) = requests
     assert str(request.url) == "https://integrate.api.nvidia.com/v1/chat/completions"
     assert request.headers["authorization"] == f"Bearer {FAKE_KEY}"
@@ -93,7 +93,7 @@ def test_gemini에_저장하지_않도록_보내고_답을_받는다(monkeypatch
         requests.append(request)
         return httpx2.Response(200, json=GEMINI_OK)
 
-    assert call(monkeypatch, "gemini", handler) == "안녕하세요"
+    assert call(monkeypatch, "gemini", handler).text == "안녕하세요"
     (request,) = requests
     body = json.loads(request.content)
     assert body["model"] == "gemini-3.5-flash-lite"
@@ -105,7 +105,7 @@ def test_gemini에_저장하지_않도록_보내고_답을_받는다(monkeypatch
 @pytest.mark.parametrize("content", ["<think>생각</think>\n답", "생각</think>답"])
 def test_답에_섞인_생각을_뺀다(monkeypatch, content):
     handler = lambda request: httpx2.Response(200, json=nvidia_body(content))
-    assert call(monkeypatch, "glm", handler) == "답"
+    assert call(monkeypatch, "glm", handler).text == "답"
 
 
 @pytest.mark.parametrize(

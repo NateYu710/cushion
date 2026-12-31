@@ -1,7 +1,8 @@
 """AI 모델을 부르는 약속. 회사마다 이 약속에 맞춰 구현한다."""
 
+from dataclasses import dataclass
 from enum import StrEnum
-from typing import Protocol
+from typing import Any, Protocol
 
 
 class Failure(StrEnum):
@@ -12,6 +13,7 @@ class Failure(StrEnum):
     REJECTED = "요청 형식 거절"
     CONNECTION = "연결 실패"
     INCOMPLETE = "답이 비었거나 끊김"
+    FORMAT = "답 형식 오류"
     OTHER = "알 수 없는 오류"
 
 
@@ -38,9 +40,31 @@ class ModelError(Exception):
         return cls(_BY_STATUS.get(status_code, Failure.OTHER), f"HTTP {status_code}")
 
 
+@dataclass(frozen=True)
+class Completion:
+    """토큰 수는 AI API가 알려준 값이다. 알려주지 않으면 None이다."""
+
+    text: str
+    input_tokens: int | None = None
+    cached_tokens: int | None = None
+    output_tokens: int | None = None
+    thought_tokens: int | None = None
+
+
 class Model(Protocol):
-    async def generate(self, *, system: str, prompt: str, timeout_seconds: float) -> str:
-        """답을 돌려준다. 재시도하지 않고, 실패하면 ModelError를 던진다."""
+    async def generate(
+        self,
+        *,
+        system: str,
+        prompt: str,
+        timeout_seconds: float,
+        schema: dict[str, Any] | None = None,
+    ) -> Completion:
+        """답을 돌려준다. 재시도하지 않고, 실패하면 ModelError를 던진다.
+
+        schema를 주면 그 JSON 형식으로 답하게 한다. 지키지 못하는 모델도 있으므로
+        부르는 쪽에서 형식을 확인한다.
+        """
         ...
 
     async def aclose(self) -> None: ...

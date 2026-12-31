@@ -2,11 +2,12 @@
 
 import asyncio
 import os
+from typing import Any
 
 from google import genai
 from google.genai import types
 
-from app.model import Failure, ModelError
+from app.model import Completion, Failure, ModelError
 
 
 class GeminiModel:
@@ -26,9 +27,23 @@ class GeminiModel:
             ),
         ).aio
 
-    async def generate(self, *, system: str, prompt: str, timeout_seconds: float) -> str:
+    async def generate(
+        self,
+        *,
+        system: str,
+        prompt: str,
+        timeout_seconds: float,
+        schema: dict[str, Any] | None = None,
+    ) -> Completion:
         # SDK 오류에는 요청 주소와 헤더가 붙어 있다. except 밖에서 새 오류를 던져 연결을 끊는다.
         failure: ModelError
+        options: dict[str, Any] = {}
+        if schema:
+            options["response_format"] = {
+                "type": "text",
+                "mime_type": "application/json",
+                "schema": schema,
+            }
         try:
             async with asyncio.timeout(timeout_seconds):
                 result = await self._client.interactions.create(
@@ -38,6 +53,7 @@ class GeminiModel:
                     store=False,  # 기본값은 대화를 Google 서버에 저장한다
                     timeout=timeout_seconds + 1,  # 위의 asyncio.timeout이 먼저 끝낸다
                     automatic_continuation=False,
+                    **options,
                 )
         except TimeoutError:
             failure = ModelError(Failure.TIMEOUT)
@@ -57,7 +73,14 @@ class GeminiModel:
                 failure = ModelError(Failure.OTHER, type(error).__name__)
         else:
             if result.status == "completed" and result.output_text:
-                return result.output_text
+                usage = result.usage
+                return Completion(
+                    text=result.output_text,
+                    input_tokens=usage and usage.total_input_tokens,
+                    cached_tokens=usage and usage.total_cached_tokens,
+                    output_tokens=usage and usage.total_output_tokens,
+                    thought_tokens=usage and usage.total_thought_tokens,
+                )
             failure = ModelError(Failure.INCOMPLETE)
         raise failure
 
