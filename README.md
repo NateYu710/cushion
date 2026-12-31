@@ -22,7 +22,7 @@
 | Database | MySQL 8.x |
 | Build | Gradle Wrapper, npm 11.19.0 |
 | Runtime | Node.js 24 (LTS) |
-| AI 서버 (틀만 있음) | Python 3.11 이상 (3.14에서 확인), FastAPI. Nemotron 3 Ultra, GLM 5.3 Flash, Gemini 3.5 Flash-Lite를 비교해서 정함 |
+| AI 서버 (Java와 연결 전) | Python 3.11 이상 (3.14에서 확인), FastAPI. Nemotron 3 Ultra, GLM 5.3 Flash, Gemini 3.5 Flash-Lite를 비교해서 정함 |
 
 ## 실행 환경
 
@@ -31,7 +31,7 @@
 | Frontend | http://localhost:3000 |
 | Backend | http://localhost:8080 |
 | MySQL | localhost:3306 |
-| AI 서버 (틀만 있음) | http://localhost:8000 |
+| AI 서버 (Java와 연결 전) | http://localhost:8000 |
 
 ## 실행 순서
 
@@ -94,7 +94,7 @@ npm run dev
 
 ### 4. AI 서버 (선택)
 
-아직 틀만 있고 Java와 연결되지 않았습니다. 켜지 않아도 나머지는 그대로 동작합니다. Windows PowerShell 기준입니다.
+답변 API(`/reply`)만 있고 Java와 연결되지 않았습니다. 켜지 않아도 나머지는 그대로 동작합니다. Windows PowerShell 기준입니다.
 
 ```
 cd ai-server

@@ -41,7 +41,7 @@ backend/src/main/java/com/cushion/
 backend/src/main/resources/db/schema.sql   테이블과 시드 데이터
 frontend/app/  화면 (customer, agent, admin, login, signup)
 docs/          개발 문서 (사람이 읽는다)
-ai-server/     Python AI 서버. 아직 틀만 있고 Java와 연결되지 않았다
+ai-server/     Python AI 서버. /reply만 있고 Java와 연결되지 않았다. eval/은 답변 평가
 wiki/          AI가 읽는 문서 (abuse, answer, policy). ai-server가 켜질 때 읽는다
 ```
 
