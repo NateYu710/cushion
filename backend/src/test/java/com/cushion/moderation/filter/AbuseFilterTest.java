@@ -28,7 +28,7 @@ class AbuseFilterTest {
 
         // 실제 BannedWordCache.load() 처럼 정규화된 금칙어를 돌려준다
         BannedWordCache bannedWordCache = mock(BannedWordCache.class);
-        when(bannedWordCache.getWords()).thenReturn(List.of("시발", "ㅆ발", "병신", "미친", "새끼", "개새끼"));
+        when(bannedWordCache.getWords()).thenReturn(List.of("시발", "ㅅㅂ", "ㅆ발", "병신", "미친", "새끼", "개새끼"));
 
         abuseFilter = new AbuseFilter(bannedWordCache, textNormalizer);
     }
@@ -55,13 +55,23 @@ class AbuseFilterTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"시 발", "ㅆ!발", "병.신", "개 새 끼"})
-    @DisplayName("띄어쓰기·특수문자를 섞은 변형 표현도 감지")
+    @ValueSource(strings = {"시!발", "ㅆ!발", "병.신", "개~새~끼", "ㅅㅂ", "ㅅ ㅂ", "ㅅ\nㅂ"})
+    @DisplayName("특수문자를 끼운 변형과 띄어 쓴 자음 욕설도 감지")
     void variantsAreDetected(String message) {
         AbuseFilterResult result = abuseFilter.filter(message);
 
         assertThat(result.abuseStatus()).isEqualTo(AbuseStatus.ABUSIVE);
         assertThat(result.maskedContent()).isEqualTo("***");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"시 발", "시! 발", "시\n발", "시\u00A0발", "병 신", "몇 시 발표인가요?"})
+    @DisplayName("공백을 지워야만 욕설이 되는 말은 NORMAL (띄어 쓴 욕설은 AI 판정이 맡을 예정)")
+    void spacedWordIsNormal(String message) {
+        AbuseFilterResult result = abuseFilter.filter(message);
+
+        assertThat(result.abuseStatus()).isEqualTo(AbuseStatus.NORMAL);
+        assertThat(result.maskedContent()).isEqualTo(message);
     }
 
     @ParameterizedTest
@@ -86,7 +96,8 @@ class AbuseFilterTest {
     @ValueSource(strings = {
             "이 미친 상담원아",        // 「이미친구」 예외와 앞부분이 같지만 욕설
             "시발 출시 언제 하냐",     // 「출시발표」 예외가 있어도 앞쪽 「시발」은 잡혀야 함
-            "병신아 질병 신고 해"      // 「질병신고」 예외가 있어도 앞쪽 「병신」은 잡혀야 함
+            "병신아 질병신고 해",      // 「질병신고」 예외가 있어도 앞쪽 「병신」은 잡혀야 함
+            "시발 점검 언제 끝나"      // 「시발점」 예외는 붙여 쓴 말에만 적용
     })
     @DisplayName("예외 표현과 비슷해도 진짜 욕설은 ABUSIVE (예외가 너무 넓지 않은지)")
     void allowedPhrasesDoNotHideAbuse(String message) {

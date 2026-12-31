@@ -45,6 +45,8 @@ DB(`cushion`) 생성, 테이블, 시드 데이터(계정·FAQ·금칙어·정책
 
 > 다시 실행하면 테이블을 지우고 다시 만듭니다. 로컬에서 넣은 데이터는 사라집니다.
 
+이미 DB를 만들었고 금칙어만 새 목록으로 바꾸려면 `DELETE FROM banned_word;`를 실행한 뒤 `schema.sql`에서 ``INSERT INTO `banned_word` `` 한 줄만 실행하고 서버를 다시 켭니다. 직접 넣은 금칙어도 지워지니 먼저 적어 둡니다.
+
 #### 이전 `safedesk` DB가 있는 경우
 
 DB 이름이 `safedesk`에서 `cushion`으로 바뀌었습니다. 위 방법으로 `cushion` DB를 새로 만듭니다. `schema.sql`은 `cushion`만 만들고 고치므로 이전 `safedesk` DB와 데이터는 그대로 남습니다. 옮기지는 않습니다.
