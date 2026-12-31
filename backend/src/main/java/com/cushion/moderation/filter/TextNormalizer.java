@@ -5,7 +5,8 @@ import org.springframework.stereotype.Component;
 import java.util.Arrays;
 
 /**
- * 변형 표현(「시 발」, 「ㅆ!발」 등) 대응을 위한 메시지 정규화.
+ * 변형 표현(「시!발」, 「ㅅ ㅂ」 등) 대응을 위한 메시지 정규화.
+ * 공백도 지운다. 띄어 쓴 말을 잡을지는 AbuseFilter 가 원문을 보고 정한다.
  */
 @Component
 public class TextNormalizer {
