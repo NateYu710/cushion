@@ -36,7 +36,7 @@ Next.js → Spring Boot → FastAPI (포트 8000) → AI API
 
 - DB에 접근하는 서버는 Spring Boot 하나다. FastAPI가 필요한 대화와 FAQ는 Java가 요청에 담아 보낸다.
 - Java의 AI 호출은 `AiGateway` 한 곳을 거친다. AI 회사를 바꿔도 Java 코드는 고치지 않는다.
-- 처음에는 무료로 쓸 수 있는 Gemini `gemini-3.5-flash-lite`로 만든다. 최종 AI 회사와 모델은 같은 시험 문장으로 비교해서 정한다.
+- AI 회사와 모델은 아직 정하지 않았다. [세 모델](#비교할-모델)을 같은 시험 문장으로 비교해서 정한다.
 - AI API 키는 FastAPI 서버의 환경변수에만 둔다.
 - 전화번호와 주민등록번호는 AI API로 보내기 전에 가린다.
 - 걸린 시간, 성공 여부, 사용 토큰은 FastAPI 서버 로그에 남긴다. 고객 메시지와 AI 답변은 남기지 않는다.
@@ -46,10 +46,22 @@ Next.js → Spring Boot → FastAPI (포트 8000) → AI API
 `ai-server/`에 틀만 있다. 실행 방법과 설정값은 [README](../README.md#4-ai-서버-선택)에 있다. 6장의 API 세 개는 아직 없고 Java와도 연결되지 않았다.
 
 - 켤 때 `wiki/`를 읽어 답변용(`answer`, `policy`)과 폭언 판정용(`abuse`)으로 나눠 둔다. 문서가 없거나 비어 있으면 켜지지 않는다. 읽을 문서와 순서는 `app/wiki.py`의 목록에 있다. 문서를 새로 만들면 여기에도 적는다.
-- `GET /health`는 서버 상태, 읽은 문서 수, 모델 이름, API 키가 있는지만 돌려준다.
-- 모델은 `app/model.py`의 약속 하나를 거쳐 부른다. 지금 구현은 Gemini(`app/gemini.py`) 하나다. SDK의 자동 재시도는 껐다.
-- Gemini는 기본으로 대화를 저장한다. 요청마다 `store=false`로 끈다.
-- Gemini 무료 등급에 보낸 내용은 Google의 제품 개선에 쓰인다([요금 안내](https://aistudio.google.com/docs/pricing)). 실제 고객의 글을 보내지 않는다.
+- `GET /health`는 지금 고른 모델과 모델별로 API 키가 있는지만 돌려준다.
+- 모델은 `app/model.py`의 약속 하나를 거쳐 부른다. 구현은 NVIDIA(`app/nvidia.py`)와 Gemini(`app/gemini.py`) 두 개다. 둘 다 자동 재시도를 하지 않는다.
+
+### 비교할 모델
+
+| 별칭 | 모델 id | 부르는 곳 | 생각하는 기능 |
+| --- | --- | --- | --- |
+| `nemotron` (설정 기본값) | `nvidia/nemotron-3-ultra-550b-a55b` | NVIDIA API | 끈다 (`enable_thinking: false`) |
+| `glm` | `z-ai/glm-5.3-flash` | NVIDIA API | 끌 수 없어 가장 낮춘다 (`reasoning_effort: low`) |
+| `gemini` | `gemini-3.5-flash-lite` | Gemini API | 기본값(minimal)을 쓴다 |
+
+- 설정 기본값은 모델을 골랐다는 뜻이 아니다. 비교한 뒤에 정한다.
+- NVIDIA의 무료 키는 **시험과 평가에만 쓸 수 있다.** 실제 서비스에 쓸 수 없고 개인정보와 기밀정보도 보낼 수 없다([NVIDIA API Trial Terms](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf) 1.2, 1.4, 2.6, 4.3). 이 모델로 정하면 유료로 쓰는 방법을 따로 찾아야 한다.
+- Gemini는 기본으로 대화를 저장한다. 요청마다 `store=false`로 끈다. 무료 등급에 보낸 내용은 Google의 제품 개선에 쓰인다([요금 안내](https://aistudio.google.com/docs/pricing)).
+- 그래서 세 모델 모두 지어낸 시험 문장만 보낸다. 실제 고객의 글은 보내지 않는다.
+- GLM의 `reasoning_effort`는 NVIDIA 모델 소개에는 있지만 API 문서의 요청 형식에는 없다. 거절되는지는 키를 넣고 확인한다.
 
 ## 2. AI가 읽는 문서
 

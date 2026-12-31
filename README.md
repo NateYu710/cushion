@@ -22,7 +22,7 @@
 | Database | MySQL 8.x |
 | Build | Gradle Wrapper, npm 11.19.0 |
 | Runtime | Node.js 24 (LTS) |
-| AI 서버 (틀만 있음) | Python 3.11 이상 (3.14에서 확인), FastAPI. 처음 쓰는 모델은 Gemini `gemini-3.5-flash-lite`이고 최종 모델은 비교해서 정함 |
+| AI 서버 (틀만 있음) | Python 3.11 이상 (3.14에서 확인), FastAPI. Nemotron 3 Ultra, GLM 5.3 Flash, Gemini 3.5 Flash-Lite를 비교해서 정함 |
 
 ## 실행 환경
 
@@ -102,7 +102,7 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 copy .env.example .env                    # .env가 없을 때만
 .venv\Scripts\python -m app               # 서버 실행. 상태 확인은 http://localhost:8000/health
-.venv\Scripts\python -m app.check_key     # API 키 확인. Gemini를 한 번 부름
+.venv\Scripts\python -m app.check_key     # API 키 확인. 세 모델을 한 번씩 부름. 뒤에 glm처럼 적으면 하나만
 .venv\Scripts\python -m pytest            # 테스트. 실제 API를 부르지 않음
 ```
 
@@ -112,8 +112,12 @@ macOS / Linux는 `.venv\Scripts\python` 대신 `.venv/bin/python`을 씁니다.
 
 | 변수 | 설명 | 기본값 |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | Gemini API 키. 없어도 서버는 켜짐 | 없음 |
-| `GEMINI_MODEL` | 모델 이름 | `gemini-3.5-flash-lite` |
+| `AI_MODEL` | 기본으로 쓸 모델. `nemotron`, `glm`, `gemini` 중 하나 | `nemotron` |
+| `NVIDIA_API_KEY` | `nemotron`과 `glm`이 함께 쓰는 키. 없어도 서버는 켜짐 | 없음 |
+| `GEMINI_API_KEY` | `gemini`가 쓰는 키. 없어도 서버는 켜짐 | 없음 |
+| `NEMOTRON_MODEL` | Nemotron 모델 id | `nvidia/nemotron-3-ultra-550b-a55b` |
+| `GLM_MODEL` | GLM 모델 id | `z-ai/glm-5.3-flash` |
+| `GEMINI_MODEL` | Gemini 모델 id | `gemini-3.5-flash-lite` |
 | `AI_TIMEOUT_SECONDS` | AI 호출 한 번의 제한 시간(초) | `10` |
 | `WIKI_DIR` | 위키 폴더. 상대 경로는 `ai-server/` 기준 | `../wiki` |
 
